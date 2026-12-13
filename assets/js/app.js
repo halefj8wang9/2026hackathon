@@ -401,7 +401,7 @@
   }
 
   // ---------- step 2: options ----------
-  var OPT_NAME = { maxBenefit: 'opt.name.maxBenefit', salaryFocused: 'opt.name.salaryFocused', balanced: 'opt.name.balanced', custom: 'opt.custom' };
+  var OPT_NAME = { maxBenefit: 'opt.name.maxBenefit', salaryFocused: 'opt.name.salaryFocused', housingFocused: 'opt.name.housingFocused', balanced: 'opt.name.balanced', custom: 'opt.custom' };
   function sameAmt(a, b) { return a && b && a.salary === b.salary && a.housing === b.housing && a.transport === b.transport; }
   function selArr() {
     var s = imp().selected;

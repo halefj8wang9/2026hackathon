@@ -98,6 +98,23 @@ ok(optzNoMarg.rankable === false && !optzNoMarg.options[0].best, 'no best claim 
 ok(optzNoMarg.options.length > 0, 'options still generated without ranking');
 const optzDet = C.optimize(full, 25000, avail, { oncostPct: C.parseField('15'), marginalPct: C.parseField('18') });
 ok(JSON.stringify(optzDet.options.map(o => [o.salary, o.housing, o.transport])) === JSON.stringify(optz.options.map(o => [o.salary, o.housing, o.transport])), 'optimizer deterministic');
+// ---------- optimizer v2: housing class, benchmark, binds, efficiency ----------
+const availH = { salary: { enabled: true, max: 2000 }, housing: { enabled: true, max: 12000, mode: 'reimb' }, transport: { enabled: true, max: 8000, mode: 'reimb' } };
+const optzH = C.optimize(full, 25000, availH, { oncostPct: C.parseField('15'), marginalPct: C.parseField('18') });
+ok(optzH.options.some(o => o.name === 'housingFocused'), 'housing-focused class generated when distinct');
+ok(optzH.options.find(o => o.name === 'housingFocused').salary === 0, 'housing-focused uses no raise');
+const ben = optz.benchmark;
+ok(ben && ben.name === 'salaryFocused' && ben.housing === 0 && ben.transport === 0, 'salary-only benchmark exposed');
+const mb = optz.options.find(o => o.name === 'maxBenefit');
+ok(mb.gain > ben.gain, 'max-benefit beats salary-only benchmark');
+ok(mb.binds.includes('budget'), 'binding constraint reported: budget: ' + mb.binds.join(','));
+ok(mb.binds.includes('housing') && mb.binds.includes('transport'), 'expense caps reported as binding');
+ok(Math.abs(mb.efficiency - mb.gain / mb.cost) < 1e-9, 'efficiency = gain / cost');
+ok(optz.levers.housing.expense === 42000, 'lever info exposes the recorded expense cap');
+// efficiency helper: zero-cost is null, not infinite
+ok(C.efficiency(1000, 2000) === 0.5, 'efficiency helper basic');
+ok(C.efficiency(500, 0) === null, 'zero-cost efficiency is null (undefined, not infinite)');
+ok(C.efficiency(0, 500) === 0, 'zero-gain efficiency is 0');
 
 // ---------- retention ----------
 ok(C.retention(24600 * 12 * 12, '900000').avoid === 4, 'avoided departures = ceil(annual/replacement)');
@@ -139,11 +156,33 @@ S2.updateOfferDeep(o1.id, o => { o.inputs.base = '200000'; });
 ok(S2.getOffer(o1.id).inputs.base === '200000', 'deep update persists');
 
 // persistence across "reload"
-const json = mem.get('mirai.db.v3');
+const json = mem.get('mirai.db.v4');
 ok(json && json.includes('Test Offer'), 'localStorage contains the offer');
 delete require.cache[require.resolve('../assets/js/store.js')];
 const S3 = require('../assets/js/store.js');
 ok(S3.getOffer(o1.id) !== null, 'data survives module reload (persisted)');
+// legacy v3 databases migrate forward instead of vanishing
+(function () {
+  mem.clear();
+  const legacy = { offers: [{ id: 'old-1', name: 'Old', company: '', job: '', location: '', status: 'draft', inputs: {}, improvement: S.emptyImprovement(), createdAt: 'x', updatedAt: 'x', sharedAt: null, snapshot: null }], templates: [], compare: [], seededV: 3 };
+  mem.set('mirai.db.v3', JSON.stringify(legacy));
+  delete require.cache[require.resolve('../assets/js/store.js')];
+  const S4 = require('../assets/js/store.js');
+  ok(S4.getOffer('old-1') !== null, 'v3 offer migrates to v4');
+  ok(Array.isArray(S4.getOffer('old-1').scenarios), 'migrated offer gains scenarios array');
+  ok(S4.getOffer('old-1').status === 'draft', 'migration preserves status');
+  // malformed stored data is sanitized instead of crashing
+  mem.clear();
+  mem.set('mirai.db.v4', '{broken json');
+  delete require.cache[require.resolve('../assets/js/store.js')];
+  const S5 = require('../assets/js/store.js');
+  ok(Array.isArray(S5.listOffers({})), 'malformed db falls back to empty');
+  mem.clear();
+  mem.set('mirai.db.v4', JSON.stringify({ offers: [null, { id: 7 }, { id: 'fine', name: 5, status: 'weird' }] }));
+  delete require.cache[require.resolve('../assets/js/store.js')];
+  const S6 = require('../assets/js/store.js');
+  ok(S6.listOffers({}).length === 1 && S6.getOffer('fine').status === 'draft', 'sanitizer drops corrupt entries and normalizes');
+})();
 
 // duplicate
 const dup = S3.duplicateOffer(o1.id);

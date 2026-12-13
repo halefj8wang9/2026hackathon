@@ -1,19 +1,78 @@
-// Mirai — local persistence layer. One document: offers, templates, selections.
-// No backend. Share views are stored snapshots (immutable), not live references.
+// Mirai - local persistence layer (v4). One document: offers, scenarios,
+// templates, compare picks, preferences. No backend; share views are stored
+// immutable snapshots, not live references. Malformed data is sanitized on load
+// and v3 databases are migrated automatically.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) { module.exports = factory(); }
   else { root.MiraiStore = factory(); }
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var KEY = 'mirai.db.v3';
-  var SEED_FLAG_VERSION = 3;
+  var KEY = 'mirai.db.v4';
+  var LEGACY_KEYS = ['mirai.db.v3'];
+  var SEED_FLAG_VERSION = 4;
+  var EXPORT_VERSION = 4;
 
-  function blankDb() { return { offers: [], templates: [], compare: [], seededV: 0 }; }
+  function blankDb() { return { offers: [], templates: [], compare: [], seededV: 0, prefs: {}, schemaV: EXPORT_VERSION }; }
+
+  // Sanitize a parsed db: never let malformed or partial entries break the app.
+  function sanitizeDb(d) {
+    var base = blankDb();
+    if (!d || typeof d !== 'object') return base;
+    base.templates = Array.isArray(d.templates) ? d.templates.filter(function (t) { return t && typeof t === 'object'; }) : [];
+    base.compare = Array.isArray(d.compare) ? d.compare.filter(function (c) { return typeof c === 'string'; }) : [];
+    base.seededV = typeof d.seededV === 'number' ? d.seededV : 0;
+    base.prefs = d.prefs && typeof d.prefs === 'object' ? d.prefs : {};
+    base.schemaV = EXPORT_VERSION;
+    var offers = Array.isArray(d.offers) ? d.offers : [];
+    base.offers = offers.filter(function (o) { return o && typeof o === 'object' && typeof o.id === 'string'; }).map(function (o) {
+      if (typeof o.name !== 'string') o.name = '';
+      ['company', 'job', 'location', 'status'].forEach(function (k) { if (typeof o[k] !== 'string') o[k] = ''; });
+      optsStatus(o);
+      if (!o.inputs || typeof o.inputs !== 'object') o.inputs = emptyInputs();
+      if (!o.improvement || typeof o.improvement !== 'object') o.improvement = emptyImprovement();
+      o.details = Object.assign(emptyDetails(), typeof o.details === 'object' ? o.details : {});
+      o.scenarios = Array.isArray(o.scenarios) ? o.scenarios.filter(function (sc) { return sc && typeof sc === 'object' && typeof sc.id === 'string'; }) : [];
+      o.favorite = !!o.favorite;
+      return o;
+    });
+    return base;
+  }
+
+  // Migrate a v3 offer: improvement.selected becomes the first (preferred) scenario.
+  function migrateV3(d) {
+    (d.offers || []).forEach(function (o) {
+      o.favorite = false;
+      o.details = emptyDetails();
+      o.scenarios = [];
+      var sel = o.improvement && o.improvement.selected;
+      if (sel && (sel.salary > 0 || sel.housing > 0 || sel.transport > 0)) {
+        o.scenarios.push({
+          id: uid('s'), name: 'Saved arrangement',
+          budget: o.improvement.budget || '',
+          arr: { salary: sel.salary, housing: sel.housing, transport: sel.transport },
+          oncostPct: o.improvement.oncostPct || '', marginalPct: o.improvement.marginalPct || '',
+          workers: o.improvement.workers || '1', replacementCost: o.improvement.replacementCost || '',
+          modes: { housing: o.improvement.housing && o.improvement.housing.mode, transport: o.improvement.transport && o.improvement.transport.mode },
+          notes: '', createdAt: o.updatedAt || now(), updatedAt: o.updatedAt || now(),
+          preferred: true, source: 'migrated'
+        });
+      }
+    });
+    return d;
+  }
+
   function loadRaw() {
     try {
       var raw = localStorage.getItem(KEY);
-      if (raw) { var d = JSON.parse(raw); if (d && Array.isArray(d.offers)) return Object.assign(blankDb(), d); }
+      if (raw) { var d = JSON.parse(raw); if (d && Array.isArray(d.offers)) return sanitizeDb(d); }
+      // migrate legacy versions forward instead of losing user data
+      for (var i = 0; i < LEGACY_KEYS.length; i++) {
+        var lr = localStorage.getItem(LEGACY_KEYS[i]);
+        if (!lr) continue;
+        var legacy = JSON.parse(lr);
+        if (legacy && Array.isArray(legacy.offers)) return sanitizeDb(migrateV3(legacy));
+      }
     } catch (e) {}
     return blankDb();
   }
@@ -24,6 +83,11 @@
 
   function emptyInputs() {
     return { base: '', overtime: '', taxesW: '', insuranceW: '', taxesN: '', insuranceN: '', housing: '', utilities: '', transport: '' };
+  }
+  // Order-independent by design: sanitizeDb runs during module init, before
+  // later module-level vars are assigned. Keep this check literal.
+  function optsStatus(o) {
+    if (o.status !== 'draft' && o.status !== 'ready' && o.status !== 'shared' && o.status !== 'archived') o.status = 'draft';
   }
   function emptyImprovement() {
     return {
@@ -36,6 +100,15 @@
     };
   }
 
+  // Japanese employment context (all optional, collapsed in the UI by default).
+  function emptyDetails() {
+    return {
+      employmentType: '', contractPeriod: '', workHours: '', overtimeHours: '',
+      fixedOvertimeAllowance: '', bonus: '', companyHousing: false,
+      housingDeduction: '', transportAllowanceActual: '', effectiveDate: '', contact: ''
+    };
+  }
+
   // ---------- offers ----------
   function createOffer(patch) {
     var o = Object.assign({
@@ -43,9 +116,12 @@
       status: 'draft',
       inputs: emptyInputs(),
       improvement: emptyImprovement(),
+      details: emptyDetails(), scenarios: [], favorite: false,
       createdAt: now(), updatedAt: now(),
       sharedAt: null, snapshot: null
     }, patch || {});
+    if (patch && patch.details) o.details = Object.assign(emptyDetails(), patch.details);
+    if (patch && Array.isArray(patch.scenarios)) o.scenarios = patch.scenarios;
     db.offers.unshift(o);
     save();
     return o;
@@ -76,6 +152,7 @@
     copy.id = uid('o');
     copy.name = (o.name || o.job || 'Offer') + ' (copy)';
     copy.status = 'draft';
+    copy.favorite = o.favorite || false;
     copy.sharedAt = null; copy.snapshot = null;
     copy.createdAt = now(); copy.updatedAt = now();
     db.offers.unshift(copy);
@@ -141,7 +218,140 @@
     // people — this is a sum across offers, not a headcount.
     var coveredPositions = db.offers.reduce(function (a, o) { return o.status === 'archived' ? a : a + workersOf(o); }, 0);
     var recent = db.offers.slice().sort(function (a, b) { return (b.updatedAt || '').localeCompare(a.updatedAt || ''); })[0] || null;
-    return { total: total, drafts: drafts, archived: archived, coveredPositions: coveredPositions, recent: recent };
+    var scenariosTotal = db.offers.reduce(function (a, o) { return a + (Array.isArray(o.scenarios) ? o.scenarios.length : 0); }, 0);
+    var favorites = db.offers.filter(function (o) { return o.favorite; }).length;
+    return { total: total, drafts: drafts, archived: archived, coveredPositions: coveredPositions, recent: recent, scenariosTotal: scenariosTotal, favorites: favorites };
+  }
+
+  // ---------- scenarios (saved arrangements inside one offer) ----------
+  function scenarioArr(sc) {
+    var a = sc && sc.arr ? sc.arr : {};
+    return { salary: +a.salary || 0, housing: +a.housing || 0, transport: +a.transport || 0 };
+  }
+  function getScenario(offerId, scId) {
+    var o = getOffer(offerId); if (!o) return null;
+    return (o.scenarios || []).find(function (sc) { return sc.id === scId; }) || null;
+  }
+  function createScenario(offerId, sc) {
+    var o = getOffer(offerId); if (!o) return null;
+    var clean = {
+      id: uid('s'), name: (sc.name || '').trim() || 'Scenario ' + ((o.scenarios || []).length + 1),
+      budget: sc.budget != null ? String(sc.budget) : '',
+      arr: scenarioArr(sc),
+      oncostPct: sc.oncostPct != null ? String(sc.oncostPct) : '',
+      marginalPct: sc.marginalPct != null ? String(sc.marginalPct) : '',
+      workers: sc.workers != null ? String(sc.workers) : '1',
+      replacementCost: sc.replacementCost != null ? String(sc.replacementCost) : '',
+      modes: { housing: sc.modes && sc.modes.housing, transport: sc.modes && sc.modes.transport },
+      notes: sc.notes || '', createdAt: now(), updatedAt: now(),
+      preferred: false, source: sc.source || 'manual'
+    };
+    if (!o.scenarios) o.scenarios = [];
+    o.scenarios.unshift(clean);
+    o.updatedAt = now(); save();
+    return clean;
+  }
+  function updateScenario(offerId, scId, patch) {
+    var sc = getScenario(offerId, scId); if (!sc) return null;
+    delete patch.id; delete patch.createdAt;
+    if (patch.arr) { sc.arr = scenarioArr(patch); delete patch.arr; }
+    Object.assign(sc, patch);
+    sc.updatedAt = now();
+    var o = getOffer(offerId); o.updatedAt = sc.updatedAt;
+    save();
+    return sc;
+  }
+  function duplicateScenario(offerId, scId) {
+    var sc = getScenario(offerId, scId); if (!sc) return null;
+    var copy = JSON.parse(JSON.stringify(sc));
+    copy.id = uid('s'); copy.name = sc.name + ' (copy)'; copy.preferred = false;
+    copy.createdAt = now(); copy.updatedAt = copy.createdAt;
+    getOffer(offerId).scenarios.unshift(copy); save();
+    return copy;
+  }
+  function removeScenario(offerId, scId) {
+    var o = getOffer(offerId); if (!o || !o.scenarios) return false;
+    var i = o.scenarios.findIndex(function (sc) { return sc.id === scId; });
+    if (i < 0) return false;
+    o.scenarios.splice(i, 1); o.updatedAt = now(); save();
+    return true;
+  }
+  // Exactly one preferred scenario per offer; workers see only that one.
+  // The offer itself (baseline inputs) is never modified by selecting.
+  function setPreferredScenario(offerId, scId) {
+    var o = getOffer(offerId); if (!o) return null;
+    var found = null;
+    (o.scenarios || []).forEach(function (sc) {
+      var on = scId && sc.id === scId;
+      if (on) found = sc;
+      sc.preferred = on;
+    });
+    o.updatedAt = now(); save();
+    return found;
+  }
+  // What the worker-facing summary and comparisons use. Falls back to the
+  // legacy ad-hoc selection so saved v3 drafts keep working.
+  function preferredScenario(offer) {
+    var list = (offer && offer.scenarios) || [];
+    var p = list.find(function (sc) { return sc.preferred; }) || null;
+    if (p) return p;
+    var sel = offer && offer.improvement && offer.improvement.selected;
+    if (sel && (sel.salary > 0 || sel.housing > 0 || sel.transport > 0)) {
+      return { id: '_working', name: '', arr: { salary: sel.salary, housing: sel.housing, transport: sel.transport },
+        oncostPct: offer.improvement.oncostPct, marginalPct: offer.improvement.marginalPct,
+        workers: offer.improvement.workers, replacementCost: offer.improvement.replacementCost,
+        modes: { housing: offer.improvement.housing && offer.improvement.housing.mode, transport: offer.improvement.transport && offer.improvement.transport.mode },
+        preferred: true, source: 'working' };
+    }
+    return null;
+  }
+
+  // ---------- favorites ----------
+  function toggleFavorite(id) {
+    var o = getOffer(id); if (!o) return false;
+    o.favorite = !o.favorite; o.updatedAt = now(); save();
+    return o.favorite;
+  }
+
+  // ---------- preferences & health-check thresholds (advisory, not legal) ----------
+  var DEFAULT_HEALTH = { otShare: 25, housingShare: 60, transportAbs: 10000 };
+  function getHealthThresholds() {
+    var p = db.prefs && db.prefs.health;
+    return {
+      otShare: p && isFinite(+p.otShare) ? +p.otShare : DEFAULT_HEALTH.otShare,
+      housingShare: p && isFinite(+p.housingShare) ? +p.housingShare : DEFAULT_HEALTH.housingShare,
+      transportAbs: p && isFinite(+p.transportAbs) ? +p.transportAbs : DEFAULT_HEALTH.transportAbs
+    };
+  }
+  function setHealthThresholds(t) {
+    if (!db.prefs) db.prefs = {};
+    db.prefs.health = { otShare: +t.otShare || 0, housingShare: +t.housingShare || 0, transportAbs: +t.transportAbs || 0 };
+    save();
+  }
+  function resetHealthThresholds() { if (db.prefs) delete db.prefs.health; save(); }
+
+  // ---------- backup: JSON export / validated import ----------
+  function exportData() {
+    return JSON.stringify({ app: 'mirai', schemaV: EXPORT_VERSION, exportedAt: now(), offers: db.offers, templates: db.templates }, null, 2);
+  }
+  function importData(text) {
+    var d;
+    try { d = JSON.parse(text); } catch (e) { return { ok: false, error: 'not-json' }; }
+    if (!d || !Array.isArray(d.offers)) return { ok: false, error: 'bad-shape' };
+    var clean = sanitizeDb({ offers: d.offers, templates: Array.isArray(d.templates) ? d.templates : [] });
+    var added = 0;
+    clean.offers.forEach(function (o) {
+      // never collide with existing ids; imported offers arrive as fresh drafts
+      if (getOffer(o.id)) o.id = uid('o');
+      o.status = o.status === 'archived' ? 'archived' : 'draft';
+      o.snapshot = null; o.sharedAt = null;
+      db.offers.unshift(o); added++;
+    });
+    clean.templates.forEach(function (t) {
+      if (!Array.isArray(db.templates) || !db.templates.find(function (x) { return x.id === t.id; })) db.templates.push(t);
+    });
+    save();
+    return { ok: true, added: added };
   }
 
   // ---------- templates ----------
@@ -215,6 +425,14 @@
     createTemplate: createTemplate, listTemplates: listTemplates, getTemplate: getTemplate,
     updateTemplate: updateTemplate, removeTemplate: removeTemplate, offerFromTemplate: offerFromTemplate,
     getCompare: getCompare, toggleCompare: toggleCompare, clearCompare: clearCompare,
-    SEED_FLAG_VERSION: SEED_FLAG_VERSION
+    emptyDetails: emptyDetails,
+    getScenario: getScenario, createScenario: createScenario, updateScenario: updateScenario,
+    duplicateScenario: duplicateScenario, removeScenario: removeScenario,
+    setPreferredScenario: setPreferredScenario, preferredScenario: preferredScenario,
+    toggleFavorite: toggleFavorite,
+    getHealthThresholds: getHealthThresholds, setHealthThresholds: setHealthThresholds,
+    resetHealthThresholds: resetHealthThresholds, DEFAULT_HEALTH: DEFAULT_HEALTH,
+    exportData: exportData, importData: importData,
+    SEED_FLAG_VERSION: SEED_FLAG_VERSION, EXPORT_VERSION: EXPORT_VERSION
   };
 }));

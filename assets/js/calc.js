@@ -223,10 +223,11 @@
     var maxBenefit = scan(function () { return true; });
     var salaryFocused = scan(function (s, h, t) { return s > 0 && h === 0 && t === 0; });
     if (!salaryFocused) salaryFocused = scan(function (s, h, t) { return s > 0 && (h + t) <= costOf(s, 0, 0); });
+    var housingFocused = scan(function (s, h, t) { return s === 0 && h > 0 && t <= h; });
     var balanced = scan(function (s, h, t) { return s > 0 && (h > 0 || t > 0); });
 
     var seen = {}, options = [];
-    [[maxBenefit, 'maxBenefit'], [salaryFocused, 'salaryFocused'], [balanced, 'balanced']].forEach(function (pair) {
+    [[maxBenefit, 'maxBenefit'], [salaryFocused, 'salaryFocused'], [housingFocused, 'housingFocused'], [balanced, 'balanced']].forEach(function (pair) {
       var op = pair[0];
       if (!op) return;
       var key = op.salary + '|' + op.housing + '|' + op.transport;
@@ -240,7 +241,31 @@
       op.worker = res.workerGain; op.employer = res.employerCost;
       options.push(op);
     });
+
+    // Compensation efficiency: worker benefit per yen of employer cost.
+    // Null when the arrangement costs nothing (undefined ratio, not 'free').
+    options.forEach(function (op) { op.efficiency = op.cost > 1e-9 ? op.gain / op.cost : null; });
+
+    // Which limits hold each arrangement back. Lets the UI explain, per option,
+    // which constraint prevents a bigger improvement instead of hand-waving it.
+    var capInfo = {
+      salary: { cap: capS, max: +((avail.salary && avail.salary.max) || 0), expense: null },
+      housing: { cap: capH, max: +((avail.housing && avail.housing.max) || 0), expense: o.housing.value },
+      transport: { cap: capT, max: +((avail.transport && avail.transport.max) || 0), expense: o.transport.value }
+    };
+    options.forEach(function (op) {
+      var binds = [];
+      if (op.salary > 0 && capS > 0 && op.salary >= capS - 1e-9) binds.push('salary');
+      if (op.housing > 0 && capH > 0 && op.housing >= capH - 1e-9) binds.push('housing');
+      if (op.transport > 0 && capT > 0 && op.transport >= capT - 1e-9) binds.push('transport');
+      if (budget - op.cost < step - 1e-9 || budget - op.cost <= 1e-9) binds.push('budget');
+      op.binds = binds;
+    });
     options.sort(function (a, b) { return b.gain - a.gain || a.cost - b.cost; });
+
+    // Salary-only benchmark: the best arrangement that uses only a raise,
+    // under the same budget. Every card is compared against it.
+    var benchmarkOp = options.find(function (op2) { return op2.name === 'salaryFocused'; }) || null;
 
     var miss = missingCore(o);
     var dedMissing = miss.missing.indexOf('taxesW') >= 0 || miss.missing.indexOf('insuranceW') >= 0 ||
@@ -254,7 +279,16 @@
     options.forEach(function (op, i) { op.best = rankable && i === 0 && op.name === 'maxBenefit'; });
 
     return { options: options, rankable: rankable, rate: mr, rateSource: m.source,
-      dedMissing: dedMissing, oncostMissing: oncostMissing, marginalMissing: marginalMissing };
+      dedMissing: dedMissing, oncostMissing: oncostMissing, marginalMissing: marginalMissing,
+      benchmark: benchmarkOp, levers: capInfo, step: step };
+  }
+
+  // ---------- compensation efficiency ----------
+  // Additional worker benefit per yen of additional employer cost.
+  // Returns null when cost is zero: the ratio is undefined, not infinite.
+  function efficiency(gain, cost) {
+    if (!(cost > 0)) return null;
+    return gain / cost;
   }
 
   // ---------- retention break-even ----------
@@ -305,6 +339,7 @@
     scenario: scenario, scenarios: scenarios,
     arrClean: arrClean, supportOutcome: supportOutcome,
     applyArrangement: applyArrangement, optimize: optimize,
+    efficiency: efficiency,
     retention: retention, validate: validate
   };
 }));
