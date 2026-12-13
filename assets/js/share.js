@@ -31,7 +31,7 @@
     var app = document.getElementById('app');
 
     if (!offer) {
-      app.innerHTML = '<div class="worker-topbar"><a class="slogo" href="index.html"><span class="brand-mark">MIRAI</span></a></div>' +
+      app.innerHTML = '<div class="worker-topbar"><a class="slogo" href="../index.html"><span class="brand-mark">MIRAI</span></a></div>' +
         '<div class="panel empty-state">Offer not found.</div>';
       return;
     }
@@ -51,7 +51,7 @@
     m.status = src.status;
 
     var h = '<div class="worker-topbar">' +
-      '<a class="slogo" href="index.html"><span class="brand-mark">MIRAI</span></a>' +
+      '<a class="slogo" href="../index.html"><span class="brand-mark">MIRAI</span></a>' +
       '<div class="lang-switch" role="group" aria-label="Language">' +
         '<button type="button" class="lang-btn" data-sumlang="ja">日本語</button>' +
         '<button type="button" class="lang-btn" data-sumlang="en">EN</button>' +

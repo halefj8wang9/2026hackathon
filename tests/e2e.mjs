@@ -66,14 +66,14 @@ try {
     nav: !!document.querySelector('.land-nav')
   }));
   ok(l0.h1 === 'Better offers. Stronger retention.', 'landing headline');
-  ok(l0.ctas.includes('dashboard.html') && l0.ctas.includes('dashboard.html?demo=1'), 'Get Started + Try Demo CTAs');
+  ok(l0.ctas.includes('pages/dashboard.html') && l0.ctas.includes('pages/dashboard.html?demo=1'), 'Get Started + Try Demo CTAs: ' + l0.ctas.join(', '));
   ok(/35%/.test(l0.stat), 'case-supported stat shown');
   ok(l0.ba === 2, 'live before/after comparison from seed data');
   ok(l0.baNum && l0.baNum.startsWith('¥'), 'before number rendered: ' + l0.baNum);
   await shot(cdp, 'p-01-landing.png');
 
   // ============ DASHBOARD ============
-  await nav(cdp, BASE + '/dashboard.html');
+  await nav(cdp, BASE + '/pages/dashboard.html');
   const d0 = await ev(cdp, () => ({
     stats: [...document.querySelectorAll('.stat-num')].map(e => e.textContent.trim()),
     labels: [...document.querySelectorAll('.stat-lbl')].map(e => e.textContent.trim()),
@@ -92,7 +92,7 @@ try {
   await shot(cdp, 'p-02-dashboard.png');
 
   // ============ OFFERS LIST ============
-  await nav(cdp, BASE + '/offers.html');
+  await nav(cdp, BASE + '/pages/offers.html');
   const o0 = await ev(cdp, () => {
     const rows = [...document.querySelectorAll('.offer-row')];
     return { count: rows.length, statuses: rows.map(r => r.querySelector('.status-badge')?.textContent.trim()) };
@@ -139,7 +139,7 @@ try {
   await shot(cdp, 'p-03-offers.png');
 
   // ============ EDITOR: step 1 ============
-  await nav(cdp, BASE + '/app.html?id=demo-line-toyota');
+  await nav(cdp, BASE + '/pages/app.html?id=demo-line-toyota');
   await sleep(400);
   const e0 = await ev(cdp, () => ({
     name: document.querySelector('.editor-name')?.textContent,
@@ -303,7 +303,7 @@ try {
   ok(s3d.lastShared, 'last-shared line shown');
 
   // ============ WORKER PAGE + IMMUTABILITY ============
-  await nav(cdp, BASE + '/share.html?id=demo-line-toyota');
+  await nav(cdp, BASE + '/pages/share.html?id=demo-line-toyota');
   const w0 = await ev(cdp, () => ({
     base: [...document.querySelectorAll('.sum-table td')][0]?.textContent,
     draftBanner: !!document.querySelector('.sum-changed.draft'),
@@ -314,18 +314,18 @@ try {
   ok(/snapshot from/.test(w0.sharedNote), 'shared snapshot note on worker page');
 
   // edit the offer in a new editor session -> worker view must NOT change
-  await nav(cdp, BASE + '/app.html?id=demo-line-toyota');
+  await nav(cdp, BASE + '/pages/app.html?id=demo-line-toyota');
   await ev(cdp, () => { const i = document.getElementById('i-base'); i.value = '999999'; i.dispatchEvent(new Event('input', { bubbles: true })); });
   await sleep(700);
   const wEdit = await ev(cdp, () => document.querySelector('#res1 .big-num')?.textContent);
   ok(wEdit === '\u00a5904,099', 'editor reflects live edit (999999 - 36400 - 59500): ' + wEdit);
-  await nav(cdp, BASE + '/share.html?id=demo-line-toyota');
+  await nav(cdp, BASE + '/pages/share.html?id=demo-line-toyota');
   const w1 = await ev(cdp, () => [...document.querySelectorAll('.sum-table td')][0]?.textContent);
   ok(w1 === '¥189,000', 'shared view immutable after employer edit: ' + w1);
   await shot(cdp, 'p-08-worker.png');
 
   // worker page language switching + draft banner on draft offer
-  await nav(cdp, BASE + '/share.html?id=demo-qc-kiyosu');
+  await nav(cdp, BASE + '/pages/share.html?id=demo-qc-kiyosu');
   const w2 = await ev(cdp, () => ({
     draft: document.querySelector('.sum-changed.draft')?.textContent || '',
     langBtn: document.querySelector('[data-sumlang="ja"]')
@@ -337,7 +337,7 @@ try {
   ok(w3 === 'あなたへの雇用条件の要約', 'worker page JA: ' + w3);
 
   // ============ COMPARE PAGE ============
-  await nav(cdp, BASE + '/compare.html');
+  await nav(cdp, BASE + '/pages/compare.html');
   const c0 = await ev(cdp, () => document.querySelectorAll('.xpick-chip').length);
   ok(c0 === 4, 'compare picker lists active offers');
   // pick two offers
@@ -371,7 +371,7 @@ try {
   await shot(cdp, 'p-09-compare.png');
 
   // ============ TEMPLATES ============
-  await nav(cdp, BASE + '/templates.html');
+  await nav(cdp, BASE + '/pages/templates.html');
   const t0 = await ev(cdp, () => ({
     rows: document.querySelectorAll('.offer-row').length,
     name: document.querySelector('.offer-row .offer-name')?.textContent
@@ -401,7 +401,7 @@ try {
   ok(/Operator base/.test(t2.name), 'template name carried');
 
   // ============ PERSISTENCE ============
-  await nav(cdp, BASE + '/dashboard.html');
+  await nav(cdp, BASE + '/pages/dashboard.html');
   const p9 = await ev(cdp, () => ({
     total: +document.querySelector('.stat-num')?.textContent.trim(),
     first: document.querySelector('.offer-row .offer-name a')?.textContent
@@ -409,7 +409,7 @@ try {
   ok(p9.total === 5, 'new offer persisted (4 seed + 1 from template): ' + p9.total);
 
   // restore seeded state for repeatability & verify base restored semantics
-  await nav(cdp, BASE + '/app.html?id=demo-line-toyota');
+  await nav(cdp, BASE + '/pages/app.html?id=demo-line-toyota');
   await ev(cdp, () => { const i = document.getElementById('i-base'); i.value = '185000'; i.dispatchEvent(new Event('input', { bubbles: true })); });
   await sleep(700);
   const p10 = await ev(cdp, () => document.querySelector('#res1 .big-num')?.textContent);
@@ -428,7 +428,7 @@ try {
 
   // ============ MOBILE ============
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-  await nav(cdp, BASE + '/dashboard.html');
+  await nav(cdp, BASE + '/pages/dashboard.html');
   const m0 = await ev(cdp, () => ({
     overflow: document.documentElement.scrollWidth <= 391,
     menuBtn: !!document.querySelector('.topbar-menu'),

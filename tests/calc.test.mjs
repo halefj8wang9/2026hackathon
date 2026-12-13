@@ -13,9 +13,9 @@ globalThis.localStorage = {
 };
 
 const require = createRequire(import.meta.url);
-const C = require('../calc.js');
-const S = require('../store.js');
-const SEED = require('../seed.js');
+const C = require('../assets/js/calc.js');
+const S = require('../assets/js/store.js');
+const SEED = require('../assets/js/seed.js');
 
 let passed = 0, failed = 0;
 const ok = (cond, name) => { cond ? passed++ : (failed++, console.error('FAIL: ' + name)); };
@@ -122,11 +122,11 @@ console.log('calc+validation: ' + passed + ' passed, ' + failed + ' failed');
 
 // ---------- store layer ----------
 mem.clear();
-const db = require('../store.js'); // fresh require anyway (same instance is fine after clear)
+const db = require('../assets/js/store.js'); // fresh require anyway (same instance is fine after clear)
 
 // seed
 mem.clear();
-const S2 = require('../store.js');
+const S2 = require('../assets/js/store.js');
 const seeded = SEED.seed(S2, false);
 ok(seeded === true && S2.raw().offers.length === 4, 'demo seeds 4 offers');
 ok(SEED.seed(S2, false) === false, 'seeding is idempotent');
@@ -141,8 +141,8 @@ ok(S2.getOffer(o1.id).inputs.base === '200000', 'deep update persists');
 // persistence across "reload"
 const json = mem.get('mirai.db.v3');
 ok(json && json.includes('Test Offer'), 'localStorage contains the offer');
-delete require.cache[require.resolve('../store.js')];
-const S3 = require('../store.js');
+delete require.cache[require.resolve('../assets/js/store.js')];
+const S3 = require('../assets/js/store.js');
 ok(S3.getOffer(o1.id) !== null, 'data survives module reload (persisted)');
 
 // duplicate
@@ -182,7 +182,7 @@ ok(fromTpl && fromTpl.inputs.base === '111', 'offer from template carries values
 
 // ---------- i18n consistency ----------
 {
-  const src = readFileSync(new URL('../i18n.js', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../assets/js/i18n.js', import.meta.url), 'utf8');
   const sandbox = {};
   vm.createContext(sandbox);
   vm.runInContext(src + '\nthis.I18N = I18N;', sandbox);

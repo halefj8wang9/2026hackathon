@@ -22,7 +22,7 @@
 
     shell.innerHTML =
       '<aside class="sidebar">' +
-        '<a class="slogo" href="index.html"><span class="brand-mark">MIRAI</span><span class="brand-tag" data-i18n="brand.tagline"></span></a>' +
+        '<a class="slogo" href="../index.html"><span class="brand-mark">MIRAI</span><span class="brand-tag" data-i18n="brand.tagline"></span></a>' +
         '<nav class="snav">' + navHtml + '</nav>' +
         '<div class="sside-foot">' +
           '<a class="btn btn-primary btn-block" href="app.html">' + U.icon('plus') + '<span data-i18n="nav.newOffer"></span></a>' +

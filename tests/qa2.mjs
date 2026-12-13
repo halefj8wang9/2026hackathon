@@ -51,19 +51,19 @@ try {
   await sleep(1300);
   await nav(BASE + '/index.html');
   await shot('qa-landing.png');
-  await nav(BASE + '/dashboard.html');
+  await nav(BASE + '/pages/dashboard.html');
   await shot('qa-dashboard.png');
-  await nav(BASE + '/offers.html');
+  await nav(BASE + '/pages/offers.html');
   await shot('qa-offers.png');
-  await nav(BASE + '/compare.html');
+  await nav(BASE + '/pages/compare.html');
   await ev(cdp, () => { const c = [...document.querySelectorAll('.xpick-chip')]; if (c[0]) c[0].click(); });
   await sleep(400);
   await ev(cdp, () => { const c = [...document.querySelectorAll('.xpick-chip')]; if (c[1]) c[1].click(); });
   await sleep(400);
   await shot('qa-compare.png');
-  await nav(BASE + '/templates.html');
+  await nav(BASE + '/pages/templates.html');
   await shot('qa-templates.png');
-  await nav(BASE + '/app.html?id=demo-line-toyota');
+  await nav(BASE + '/pages/app.html?id=demo-line-toyota');
   await shot('qa-edit-step1.png');
   await ev(cdp, () => document.getElementById('btnNext').click());
   await sleep(500);
@@ -73,7 +73,7 @@ try {
   await ev(cdp, () => document.getElementById('btnNext').click());
   await sleep(500);
   await shot('qa-edit-step3.png');
-  await nav(BASE + '/share.html?id=demo-line-toyota');
+  await nav(BASE + '/pages/share.html?id=demo-line-toyota');
   await shot('qa-worker.png');
   await ev(cdp, () => document.querySelector('[data-sumlang=\'ja\']').click());
   await sleep(400);
@@ -86,11 +86,11 @@ try {
   await shot('qa-a4print.png');
   await cdp.send('Emulation.setEmulatedMedia', { media: '' });
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-  await nav(BASE + '/dashboard.html');
+  await nav(BASE + '/pages/dashboard.html');
   await shot('qa-mobile-dashboard.png');
-  await nav(BASE + '/app.html?id=demo-line-toyota');
+  await nav(BASE + '/pages/app.html?id=demo-line-toyota');
   await shot('qa-mobile-editor.png');
-  await nav(BASE + '/share.html?id=demo-forklift-nagakute');
+  await nav(BASE + '/pages/share.html?id=demo-forklift-nagakute');
   await shot('qa-mobile-worker.png');
 } finally {
   try { cdp.ws.close(); } catch (e) {}

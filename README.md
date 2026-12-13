@@ -89,18 +89,25 @@ real link generation, and the app says so.
   CDP (`node tests/e2e.mjs`, needs Chrome + the :8317 server)
 - `tests/qa2.mjs` — full-page screenshot capture for visual QA
 
-## Files
+## Live demo
 
-- `calc.js` — deterministic calculation core (pure functions, UMD)
-- `i18n.js` — all UI + worker-summary strings, identical key sets en/ja/id
-- `store.js` — localStorage persistence (offers, templates, compare picks,
-  immutable share snapshots)
-- `seed.js` — fictional demo data · `summary.js` — shared summary model for
-  preview, worker page, copy text and the A4 document
-- `ui.js` — formatting, icons, toasts, confirm dialogs, money inputs ·
-  `shell.js` — sidebar shell shared by employer pages
-- `styles.css` — design system; responsive; `@media print` isolates the A4
-  document
+Hosted on GitHub Pages: https://halefj8wang9.github.io/2026hackathon/
+
+## Layout
+
+    index.html                landing page (GitHub Pages entry)
+    pages/                    the app: app / dashboard / offers / compare / templates / share
+    assets/styles.css         design system; responsive; @media print isolates the A4 document
+    assets/product-step1.png  product screenshot used on the landing page
+    assets/js/
+      calc.js                 deterministic calculation core (pure functions, UMD)
+      i18n.js                 all UI + worker-summary strings, identical key sets en/ja/id
+      store.js                localStorage persistence (offers, templates, compare picks, share snapshots)
+      seed.js                 fictional demo data
+      summary.js              shared summary model for preview, worker page, copy text, A4 document
+      ui.js / shell.js        formatting, icons, toasts, dialogs; sidebar shell for employer pages
+      landing.js dashboard.js offers.js app.js compare.js templates.js share.js   page controllers
+    tests/                    unit, e2e and visual-QA suites
 
 ## Privacy and scope
 
