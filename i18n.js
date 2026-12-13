@@ -61,7 +61,7 @@ const I18N = {
     'list.sort.workers': 'Workers affected',
     'list.empty': 'No offers match your filters.',
     'list.emptyAll': 'No offers yet.',
-    'list.workersN': '{n} workers',
+    'list.workersN': '{n} workers', 'list.untitled': 'Untitled offer',
     'list.noWorkers': 'workers not set',
     'list.deleteConfirm': 'Delete “{name}”? This cannot be undone.',
     'list.deleteTemplateConfirm': 'Delete template “{name}”?',
