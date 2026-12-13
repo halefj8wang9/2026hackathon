@@ -259,6 +259,17 @@ ok(C.parseField('18.5').provided && C.parseField('18.5').value === 18.5, 'decima
   ok(resR.options[0].salary === ref.s && resR.options[0].housing === ref.h && resR.options[0].transport === ref.t, 'optimizer matches independent brute-force reference');
 }
 
+// ---------- legacy improvement shapes are deep-restored ----------
+{
+  localStorage.clear();
+  delete require.cache[require.resolve('../assets/js/store.js')];
+  mem.set('mirai.emp.db.v5', JSON.stringify({ offers: [{ id: 'leg-1', name: 'L', status: 'draft', inputs: {}, improvement: { budget: '20000', workers: '2' } }], templates: [], compare: [] }));
+  const SL = require('../assets/js/store.js');
+  const lo = SL.getOffer('leg-1');
+  ok(lo.improvement.housing.mode === 'reimb' && lo.improvement.salary.enabled === true && typeof lo.improvement.transport.max === 'string', 'legacy improvement gains full lever shape');
+  ok(lo.improvement.budget === '20000', 'legacy values preserved');
+}
+
 // ---------- storage failures are explicit ----------
 {
   const realSet = localStorage.setItem;

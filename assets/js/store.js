@@ -31,7 +31,15 @@
       ['company', 'job', 'location', 'status'].forEach(function (k) { if (typeof o[k] !== 'string') o[k] = ''; });
       optsStatus(o);
       if (!o.inputs || typeof o.inputs !== 'object') o.inputs = emptyInputs();
-      if (!o.improvement || typeof o.improvement !== 'object') o.improvement = emptyImprovement();
+      // deep-restore the improvement shape: legacy records may carry only
+      // {budget, workers} and would crash anywhere a lever is read
+      o.improvement = Object.assign(emptyImprovement(), o.improvement && typeof o.improvement === 'object' ? o.improvement : {});
+      ['salary', 'housing', 'transport'].forEach(function (k) {
+        var fb = { enabled: true, max: '' };
+        if (k !== 'salary') fb.mode = 'reimb';
+        o.improvement[k] = Object.assign(fb, o.improvement[k] && typeof o.improvement[k] === 'object' ? o.improvement[k] : {});
+        if (k !== 'salary' && o.improvement[k].mode !== 'allow' && o.improvement[k].mode !== 'reimb') o.improvement[k].mode = 'reimb';
+      });
       o.details = Object.assign(emptyDetails(), typeof o.details === 'object' ? o.details : {});
       o.scenarios = Array.isArray(o.scenarios) ? o.scenarios.filter(function (sc) { return sc && typeof sc === 'object' && typeof sc.id === 'string'; }) : [];
       o.versions = Array.isArray(o.versions) ? o.versions.slice(0, 20) : (o.snapshot ? [{ v: 1, capturedAt: o.snapshot.capturedAt, inputs: JSON.parse(JSON.stringify(o.snapshot.inputs || {})), selected: JSON.parse(JSON.stringify(o.snapshot.selected || null)) }] : []);
