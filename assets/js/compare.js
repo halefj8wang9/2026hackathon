@@ -72,10 +72,16 @@
       return h;
     }
     function row(labelKey, key, signed) {
+      var mx = Math.max.apply(null, ms.map(function (m) { var v = m[key]; return v == null || v < 0 ? 0 : v; }).concat([1]));
       var h = '<div class="xcell metric">' + U.esc(U.t(labelKey)) + '</div>';
-      ms.forEach(function (m) {
+      ms.forEach(function (m, i) {
         var v = m[key];
-        h += '<div class="xcell"><span class="v">' + (v == null ? U.esc(U.t('x.none')) : U.esc((signed ? U.fmtYenSigned(v) : U.fmtYen(v)))) + '</span></div>';
+        var bar = '';
+        if (v != null && isFinite(v)) {
+          var w = mx > 0 ? Math.min(100, Math.abs(v) / mx * 100) : 0;
+          bar = '<div class="xbar"><span style="width:' + w.toFixed(1) + '%"></span></div>';
+        }
+        h += '<div class="xcell"><span class="v">' + (v == null ? U.esc(U.t('x.none')) : U.esc((signed ? U.fmtYenSigned(v) : U.fmtYen(v)))) + '</span>' + bar + '</div>';
       });
       return h;
     }

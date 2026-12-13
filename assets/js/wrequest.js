@@ -60,7 +60,7 @@
     h += '<div class="field"><label for="rq-otherLabel" data-i18n="wr.otherLabel"></label><input type="text" id="rq-otherLabel" maxlength="60" value="' + esc(r.otherLabel || '') + '" data-i18n-ph="wr.otherLabelPh"></div>';
     h += '<div class="field"><label for="rq-otnote" data-i18n="wr.otNote"></label><input type="text" id="rq-otnote" maxlength="160" value="' + esc(r.overtimeNote || '') + '" data-i18n-ph="wr.otNotePh"></div>';
     h += '</fieldset>';
-    h += '<fieldset class="fgroup"><legend data-i18n="wr.shareCtl"></legend><p class="hint" style="margin-bottom:8px" data-i18n="wr.shareNote"></p>';
+    h += '<fieldset class="fgroup rq-includes"><legend data-i18n="wr.shareCtl"></legend><p class="hint" style="margin-bottom:8px" data-i18n="wr.shareNote"></p>';
     h += '<label class="lever-check"><input type="checkbox" id="rq-inc-exp"' + (r.include.expenses ? ' checked' : '') + '> <span data-i18n="wr.incExp"></span></label>';
     h += '<label class="lever-check"><input type="checkbox" id="rq-inc-goals"' + (r.include.goals ? ' checked' : '') + '> <span data-i18n="wr.incGoals"></span></label>';
     h += '<label class="lever-check"><input type="checkbox" id="rq-inc-reloc"' + (r.include.relocation ? ' checked' : '') + '> <span data-i18n="wr.incReloc"></span></label>';

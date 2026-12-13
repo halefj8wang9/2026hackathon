@@ -356,7 +356,7 @@ try {
   }));
   ok(c1.headers >= 3, 'metric column + 2 offer columns');
   ok(c1.metrics.some(m => /Taxes \+ social/.test(m)) && c1.metrics.some(m => /no overtime/.test(m)), 'comparison metrics cover deductions + no-OT outcome');
-  ok(c1.bars === 4, 'income bars for both scenarios across offers');
+  ok(c1.bars >= 4, 'income bars for both scenarios across offers and visual rows throughout');
   console.log('compare vals:', JSON.stringify(c1.vals));
   // max 3 selection enforced
   await ev(cdp, () => {

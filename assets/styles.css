@@ -604,3 +604,7 @@ details.adv > div { padding-bottom: 8px; }
 .tpl-strip { margin-bottom: 16px; border-left: 3px solid var(--blue); }
 .tpl-strip .panel-title { margin-bottom: 4px; }
 .tpl-strip .muted.small { margin-bottom: 8px; }
+
+/* ---- compensation request: include-share controls match the form ---- */
+.rq-includes .lever-check { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 600; color: var(--ink-soft); padding: 6px 0 0 0; line-height: 1.4; }
+.rq-includes .lever-check input { margin: 0; flex-shrink: 0; accent-color: var(--blue); }
