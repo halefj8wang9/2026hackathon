@@ -71,6 +71,24 @@
       if (takeN > 0 && o.housing.value / takeN * 100 > th.housingShare) add('review', 'housing-share', 'housing', 1, { pct: Math.round(o.housing.value / takeN * 100), th: th.housingShare });
       if (o.transport.value > th.transportAbs) add('review', 'transport-high', 'transport', 1, { x: fy(o.transport.value), th: fy(th.transportAbs) });
       if (grossW > 0 && sc.withOT.deductions / grossW > 0.4) add('review', 'deductions-inconsistent', 'taxesW', 1, { pct: Math.round(sc.withOT.deductions / grossW * 100) });
+      // Advisory plausibility: figures that look unrealistic for Japan factory work.
+      // These are NOT legal judgments - just sanity cues, fully configurable.
+      var wh2 = C.parseField(det.workHours);
+      var floor = th.hourlyFloor || 1000;
+      if (wh2.provided && wh2.value > 0) {
+        var hr = o.base.value / wh2.value;
+        if (hr < floor) add('review', 'minwage-low', 'base', 1, { x: Math.round(hr), th: floor });
+      } else if (o.base.value < floor * 160) {
+        add('review', 'minwage-low', 'base', 1, { x: Math.round(o.base.value), th: floor * 160 });
+      }
+      var otHr = C.parseField(det.overtimeHours);
+      if (o.overtime.value > 0 && otHr.provided && otHr.value > 0) {
+        var othr = o.overtime.value / otHr.value;
+        if (othr < floor) add('review', 'ot-hourly-low', 'overtime', 1, { x: Math.round(othr), th: floor });
+      }
+      if (sc.withOT.gross > 0 && sc.withOT.deductions > 0 && sc.withOT.deductions / sc.withOT.gross < 0.08) {
+        add('info', 'deductions-low', 'taxesW', 1, { pct: Math.round(sc.withOT.deductions / sc.withOT.gross * 100) });
+      }
       var fot = C.parseField(det.fixedOvertimeAllowance);
       if (fot.provided && fot.value > 0 && o.overtime.value > 0) add('info', 'fixed-ot-check', null, 1);
       if (sc.withoutOT.remaining < 0) add('critical', 'deficit', null, 1, { x: fy(sc.withoutOT.remaining) });

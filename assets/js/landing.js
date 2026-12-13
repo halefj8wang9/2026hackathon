@@ -76,7 +76,9 @@
     if (res) {
       var entered = o.taxesW.value + o.insuranceW.value;
       var shareT = entered > 0 ? o.taxesW.value / entered : 0;
-      var prop = { taxes: res.proposed.withoutOT.deductions * shareT, insurance: res.proposed.withoutOT.deductions * (1 - shareT), housing: o.housing.value, utilities: o.utilities.value, transport: o.transport.value, remaining: res.proposed.withoutOT.remaining, gross: res.proposed.withoutOT.gross + res.workerGain.supportFace };
+      // Reimbursements are not income - they never inflate gross pay. Only the engine's
+      // allow-mode allowances belong in gross, which res.proposed already contains.
+      var prop = { taxes: res.proposed.withoutOT.deductions * shareT, insurance: res.proposed.withoutOT.deductions * (1 - shareT), housing: o.housing.value, utilities: o.utilities.value, transport: o.transport.value, remaining: res.proposed.withoutOT.remaining, gross: res.proposed.withoutOT.gross };
       h2 = panel(U.t('cmp.proposed'), prop, { supp: 0, txt: '+' + U.fmtYen(res.workerGain.perMonth) + U.t('opt.pm') });
     } else {
       h2 = '<div class="panel empty-state">' + U.esc(U.t('cmp.none')) + '</div>';

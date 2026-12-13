@@ -474,6 +474,7 @@
       '<div class="field"><label for="hc-otShare">' + U.esc(U.t('hc.otShare')) + '</label><input type="text" inputmode="decimal" id="hc-otShare" value="' + th.otShare + '"></div>' +
       '<div class="field"><label for="hc-housingShare">' + U.esc(U.t('hc.housingShare')) + '</label><input type="text" inputmode="decimal" id="hc-housingShare" value="' + th.housingShare + '"></div>' +
       '<div class="field"><label for="hc-transportAbs">' + U.esc(U.t('hc.transportAbs')) + '</label><input type="text" inputmode="decimal" id="hc-transportAbs" value="' + th.transportAbs + '"></div>' +
+      '<div class="field"><label for="hc-hourlyFloor">' + U.esc(U.t('hc.hourlyFloor')) + '</label><input type="text" inputmode="decimal" id="hc-hourlyFloor" value="' + th.hourlyFloor + '"></div>' +
       '</div><div style="display:flex;gap:8px">' +
       '<button type="button" class="btn btn-sm" id="hcApply">' + U.esc(U.t('hc.saveTh')) + '</button>' +
       '<button type="button" class="btn btn-ghost btn-sm" id="hcReset">' + U.esc(U.t('hc.resetTh')) + '</button></div>' +
@@ -498,7 +499,7 @@
     var ap = box.querySelector('#hcApply');
     if (ap) ap.addEventListener('click', function () {
       var v = function (id, fb) { var n = parseFloat((box.querySelector('#' + id).value || '').replace(/[,s]/g, '')); return isFinite(n) && n >= 0 ? n : fb; };
-      MiraiStore.setHealthThresholds({ otShare: v('hc-otShare', th.otShare), housingShare: v('hc-housingShare', th.housingShare), transportAbs: v('hc-transportAbs', th.transportAbs) });
+      MiraiStore.setHealthThresholds({ otShare: v('hc-otShare', th.otShare), housingShare: v('hc-housingShare', th.housingShare), transportAbs: v('hc-transportAbs', th.transportAbs), hourlyFloor: v('hc-hourlyFloor', th.hourlyFloor) });
       U.toast(U.t('toast.saved'));
       renderHealth();
     });
@@ -803,7 +804,7 @@
     var bv = budgetVal(), n = workersN();
 
     var scaleCur = Math.max(sc.withOT.gross, sc.withoutOT.gross);
-    var scaleMax = Math.max(scaleCur, res.proposed.withOT.gross + res.workerGain.supportFace, res.proposed.withoutOT.gross + res.workerGain.supportFace);
+    var scaleMax = Math.max(scaleCur, res.proposed.withOT.gross, res.proposed.withoutOT.gross);
 
     var h = '<div class="panel"><p class="panel-title">' + U.esc(U.t('cmp.title')) + '</p>';
 
@@ -811,7 +812,7 @@
       var entered = o.taxesW.value + o.insuranceW.value;
       var shareT = entered > 0 ? o.taxesW.value / entered : 0;
       var pp = res.proposed[withOT ? 'withOT' : 'withoutOT'];
-      return { gross: pp.gross + res.workerGain.supportFace, taxes: pp.deductions * shareT, insurance: pp.deductions * (1 - shareT), housing: o.housing.value, utilities: o.utilities.value, transport: o.transport.value, remaining: pp.remaining };
+      return { gross: pp.gross, taxes: pp.deductions * shareT, insurance: pp.deductions * (1 - shareT), housing: o.housing.value, utilities: o.utilities.value, transport: o.transport.value, remaining: pp.remaining };
     }
     function grp(titleKey, withOT) {
       var cur = sc[withOT ? 'withOT' : 'withoutOT'];

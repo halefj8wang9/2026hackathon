@@ -259,6 +259,19 @@ ok(C.parseField('18.5').provided && C.parseField('18.5').value === 18.5, 'decima
   ok(resR.options[0].salary === ref.s && resR.options[0].housing === ref.h && resR.options[0].transport === ref.t, 'optimizer matches independent brute-force reference');
 }
 
+// ---------- advisory plausibility rules ----------
+{
+  const H = require('../assets/js/health.js');
+  const mk = (extra) => Object.assign({ inputs: { base: '150000', overtime: '', taxesW: '12000', insuranceW: '29000', taxesN: '', insuranceN: '', housing: '', utilities: '', transport: '' }, improvement: { budget: '', workers: '1', salary: { enabled: true, max: '' }, housing: { enabled: true, max: '', mode: 'reimb' }, transport: { enabled: true, max: '', mode: 'reimb' }, oncostPct: '', marginalPct: '' }, details: { workHours: '' } }, extra || {});
+  ok(H.check(mk(), {}).findings.some(f => f.id === 'minwage-low'), 'below-floor monthly salary flagged');
+  ok(!H.check(mk({}), {}).findings.some(f => f.id === 'ot-hourly-low'), 'no spurious OT warning when values are sane or absent');
+  const sane = mk({}); sane.inputs.base = '190000';
+  ok(!H.check(sane, {}).findings.some(f => f.id === 'minwage-low'), '190,000/mo clears the default floor');
+  const badOT = mk({}); badOT.inputs.base = '190000'; badOT.inputs.overtime = '10000'; badOT.details = { overtimeHours: '20' };
+  ok(H.check(badOT, {}).findings.some(f => f.id === 'ot-hourly-low'), 'implausibly low OT hourly rate flagged');
+  ok(!H.check(mk(), { thresholds: { otShare: 25, housingShare: 60, transportAbs: 10000, hourlyFloor: 500 } }).findings.some(f => f.id === 'minwage-low'), 'custom floor 500 clears 150,000/mo');
+}
+
 // ---------- legacy improvement shapes are deep-restored ----------
 {
   localStorage.clear();

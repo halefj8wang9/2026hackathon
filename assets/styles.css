@@ -611,3 +611,14 @@ details.adv > div { padding-bottom: 8px; }
 /* ---- compensation request: include-share controls match the form ---- */
 .rq-includes .lever-check { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 600; color: var(--ink-soft); padding: 6px 0 0 0; line-height: 1.4; }
 .rq-includes .lever-check input { margin: 0; flex-shrink: 0; accent-color: var(--blue); }
+
+/* ---- goal progress: target vs reached ---- */
+.goal-rows { display: grid; gap: 10px; }
+.goal-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.goal-lbl { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+.goal-nums { font-variant-numeric: tabular-nums; font-weight: 700; }
+.goal-nums strong { font-weight: 800; }
+.goal-track { flex: 1; min-width: 160px; height: 12px; border-radius: 999px; background: #eef0f2; overflow: hidden; }
+.goal-fill { display: block; height: 100%; background: var(--blue); border-radius: 999px; }
+.goal-fill.done { background: var(--good); }
+.goal-sub { width: 100%; font-size: 12px; color: var(--ink-faint); }

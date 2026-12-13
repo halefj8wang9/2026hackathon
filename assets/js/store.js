@@ -363,18 +363,19 @@
   }
 
   // ---------- preferences & health-check thresholds (advisory, not legal) ----------
-  var DEFAULT_HEALTH = { otShare: 25, housingShare: 60, transportAbs: 10000 };
+  var DEFAULT_HEALTH = { otShare: 25, housingShare: 60, transportAbs: 10000, hourlyFloor: 1000 };
   function getHealthThresholds() {
     var p = db.prefs && db.prefs.health;
     return {
       otShare: p && isFinite(+p.otShare) ? +p.otShare : DEFAULT_HEALTH.otShare,
       housingShare: p && isFinite(+p.housingShare) ? +p.housingShare : DEFAULT_HEALTH.housingShare,
-      transportAbs: p && isFinite(+p.transportAbs) ? +p.transportAbs : DEFAULT_HEALTH.transportAbs
+      transportAbs: p && isFinite(+p.transportAbs) ? +p.transportAbs : DEFAULT_HEALTH.transportAbs,
+      hourlyFloor: p && isFinite(+p.hourlyFloor) ? +p.hourlyFloor : DEFAULT_HEALTH.hourlyFloor
     };
   }
   function setHealthThresholds(t) {
     if (!db.prefs) db.prefs = {};
-    db.prefs.health = { otShare: +t.otShare || 0, housingShare: +t.housingShare || 0, transportAbs: +t.transportAbs || 0 };
+    db.prefs.health = { otShare: +t.otShare || 0, housingShare: +t.housingShare || 0, transportAbs: +t.transportAbs || 0, hourlyFloor: +t.hourlyFloor || 0 };
     save();
   }
   function resetHealthThresholds() { if (db.prefs) delete db.prefs.health; save(); }

@@ -46,12 +46,18 @@
         '<div class="offer-figs"><span>' + esc(U.t('wd.saveMo')) + ' <span class="' + (s.saveMonthly < 0 ? 'fig-neg' : 'fig-gain') + '">' + yens(s.saveMonthly) + '</span></span>' +
         '<span class="dot-sep">·</span><span data-i18n="wov.saveYr"></span> ' + yens(s.saveAnnual) + '</div>';
       if (r.goals.length) {
-        h += '<div class="delta-chips" style="margin-top:6px">';
+        h += '<div class="goal-rows" style="margin-top:8px">';
         r.goals.forEach(function (gl) {
-          var txt = U.t('wd.goal.' + gl.id) + ': ';
-          if (gl.months != null) txt += U.tp('wd.months', { n: gl.months });
-          else if (gl.note && gl.note.possible != null) txt += U.tp('wd.possible', { x: yen(gl.note.possible) });
-          h += '<span class="delta-chip' + (gl.reachable ? '" style="background:var(--good-soft);color:var(--good)"' : '"') + '>' + esc(txt) + '</span>';
+          var target = gl.target;
+          var achieved = Math.max(0, gl.note && gl.note.possible != null ? gl.note.possible : Math.round(s.saveMonthly));
+          var cover = target > 0 ? Math.min(100, achieved / target * 100) : 0;
+          var done = achieved >= target - 1e-9;
+          h += '<div class="goal-row"><div class="goal-lbl"><span>' + esc(U.t('wd.goal.' + gl.id)) + '</span>' +
+            '<span class="goal-nums"><strong class="' + (done ? 'fig-gain' : '') + '">' + yen(achieved) + '</strong> / ' + yen(target) + '</span></div>' +
+            '<div class="goal-track"><span class="goal-fill' + (done ? ' done' : '') + '" style="width:' + cover.toFixed(1) + '%"></span></div>' +
+            (gl.months != null ? '<div class="goal-sub">' + esc(U.tp('wd.months', { n: gl.months })) + '</div>' : '') +
+            (done ? '<span class="hc-chip ok">' + esc(U.t('wd.onTrack')) + '</span>' : '') +
+            '</div>';
         });
         h += '</div>';
       }
