@@ -1,0 +1,109 @@
+﻿# MIRAI — offer design for foreign-worker hiring
+
+**Understand, improve, and share employment offers.** Mirai helps employers in
+Japan see what a foreign worker actually keeps from a compensation offer,
+improve it within a real budget, and share a plain-language summary with the
+worker in Japanese, English or Indonesian.
+
+Static, zero-dependency, no build step. All data stays in `localStorage`.
+
+![Mirai offer editor](assets/product-step1.png)
+
+## Run
+
+Serve this folder with any static server:
+
+    python -m http.server 8317
+
+Then open http://127.0.0.1:8317 (opening `index.html` directly also works).
+The UI defaults to English; Japanese / Bahasa Indonesia switch in the sidebar
+or on the landing page. The worker-summary language is chosen independently in
+Step 3 and on the worker page.
+
+## Pages
+
+- `index.html` — landing page: value proposition, live before/after example
+  computed from the built-in demo data, three-step workflow, case-sourced
+  context stats. **Get started** / **Try the demo**.
+- `dashboard.html` — employer overview: totals computed from real saved
+  offers only (no fake analytics), recently edited offers, New offer.
+- `offers.html` — offer management: search, status filter, sort; view,
+  duplicate, compare, share, archive/unarchive, delete (with confirmation).
+- `app.html` — the three-step offer editor (Understand → Improve → Share)
+  with autosave, sticky results and clickable step navigation.
+  `?id=` edits an offer, `?tpl=` edits a template, `?from=` starts an offer
+  from a template.
+- `compare.html` — compare up to three saved offers side by side on common
+  chart scales (base salary, overtime, deductions, living costs, income after
+  listed expenses with/without overtime, proposed improvements, added
+  employer cost). No automatic "winner" is declared.
+- `templates.html` — reusable offer templates: create from an offer, rename,
+  edit, instantiate, delete.
+- `share.html?id=` — mobile-first worker view: company/job/location, base vs
+  estimated overtime, full financial breakdown, income after listed expenses
+  in both overtime scenarios, language switch, copy and A4 PDF. Views are
+  immutable snapshots — later employer edits never change what was shared.
+
+## Calculation model (all in `calc.js`, deterministic)
+
+- Deductions are **employer-entered payroll estimates**. Mirai never computes
+  Japanese taxes or insurance.
+- The with-overtime scenario uses entered deduction amounts; the no-overtime
+  scenario uses the employer's separate no-overtime estimates when provided
+  (the fallback reuses entered amounts and is labelled).
+- Guaranteed base salary and non-guaranteed overtime are always separate.
+- Salary increases leak through the marginal deduction rate; employer
+  contributions (e.g. employer social insurance %) are an explicit input and
+  shown as a separate cost component.
+- Allowances can be **reimbursements** (capped at the recorded expense, never
+  counted as income) or **cash allowances** (taxed at the marginal rate) —
+  the difference is disclosed everywhere.
+- Missing fields are never silently treated as zero: untouched fields are
+  listed by name and remaining income is flagged as overstated.
+- The optimizer enumerates the integer solution space (¥1,000 steps) under
+  `cost ≤ budget` and each lever's cap, and returns genuinely distinct
+  arrangements (maximum estimated worker benefit, salary-focused, balanced).
+  The "maximum benefit" badge is withheld whenever ranking-deciding
+  assumptions are missing (deduction estimates, employer contribution % or
+  marginal rate). Manual adjustment is supported and over-budget states are
+  clearly flagged.
+- Retention calculator: required avoided departures =
+  ceil(annual added compensation / replacement cost per worker), with an
+  employer-entered replacement cost. Presented strictly as break-even math.
+- Validation rejects invalid, negative and unrealistically large inputs;
+  income is floored at zero; zero income shows an empty state. Sharing/export
+  is disabled while inputs are invalid.
+
+## Demo data
+
+Clearly fictional Japanese manufacturing demo set (4 offers incl. draft,
+ready, shared-with-snapshot, archived; 1 template), seeded once on first run.
+**Try the demo** on the landing page restores it, as does **Reset demo data**
+in the sidebar. Local-only: share previews work on this device; there is no
+real link generation, and the app says so.
+
+## Tests
+
+- `tests/calc.test.mjs` — 619 unit assertions (`node tests/calc.test.mjs`)
+- `tests/e2e.mjs` — 73-assertion full-browser journey via headless Chrome
+  CDP (`node tests/e2e.mjs`, needs Chrome + the :8317 server)
+- `tests/qa2.mjs` — full-page screenshot capture for visual QA
+
+## Files
+
+- `calc.js` — deterministic calculation core (pure functions, UMD)
+- `i18n.js` — all UI + worker-summary strings, identical key sets en/ja/id
+- `store.js` — localStorage persistence (offers, templates, compare picks,
+  immutable share snapshots)
+- `seed.js` — fictional demo data · `summary.js` — shared summary model for
+  preview, worker page, copy text and the A4 document
+- `ui.js` — formatting, icons, toasts, confirm dialogs, money inputs ·
+  `shell.js` — sidebar shell shared by employer pages
+- `styles.css` — design system; responsive; `@media print` isolates the A4
+  document
+
+## Privacy and scope
+
+No accounts, no network calls, no invented tax rates, no AI. Landing-page
+statistics cite the NextGen Hackacase 2026 Case 01 simulated dataset and are
+labelled as illustrative context.

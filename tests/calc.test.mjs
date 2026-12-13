@@ -1,0 +1,199 @@
+// Mirai v3 — unit tests: calc engine, store layer, i18n consistency, seed.
+// Run: node tests/calc.test.mjs
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+// localStorage shim for Node
+const mem = new Map();
+globalThis.localStorage = {
+  getItem: k => (mem.has(k) ? mem.get(k) : null),
+  setItem: (k, v) => mem.set(k, String(v)),
+  removeItem: k => mem.delete(k), clear: () => mem.clear()
+};
+
+const require = createRequire(import.meta.url);
+const C = require('../calc.js');
+const S = require('../store.js');
+const SEED = require('../seed.js');
+
+let passed = 0, failed = 0;
+const ok = (cond, name) => { cond ? passed++ : (failed++, console.error('FAIL: ' + name)); };
+const near = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
+
+// ---------- parsing ----------
+ok(C.parseField('').provided === false, 'blank is missing');
+ok(C.parseField('0').provided === true, 'typed zero provided');
+ok(C.parseField('-5').invalid === true, 'negative invalid');
+ok(C.parseField('185,000').value === 185000, 'commas parsed');
+
+const full = C.parseInputs({
+  base: '185000', overtime: '28000', taxesW: '12000', insuranceW: '29000',
+  taxesN: '10500', insuranceN: '25900', housing: '42000', utilities: '9500', transport: '8000'
+});
+const noN = C.parseInputs({
+  base: '185000', overtime: '28000', taxesW: '12000', insuranceW: '29000',
+  taxesN: '', insuranceN: '', housing: '42000', utilities: '9500', transport: '8000'
+});
+
+// ---------- scenarios: separate estimates, fallback labeled ----------
+const scFull = C.scenarios(full);
+ok(scFull.withOT.deductions === 41000, 'W deductions as entered');
+ok(scFull.withoutOT.deductions === 36400, 'N uses separate estimates (10,500+25,900)');
+ok(scFull.withoutOT.dedNote === null, 'no fallback note when separate provided');
+const scSame = C.scenarios(noN);
+ok(scSame.withoutOT.deductions === 41000, 'blank N falls back to same as W');
+ok(scSame.withoutOT.dedNote === 'same-as-wot', 'fallback is labeled');
+ok(scSame.withoutOT.gross === 185000 && scSame.withOT.gross === 213000, 'guaranteed base vs OT split');
+ok(scFull.withoutOT.remaining === 185000 - 36400 - 59500, 'no-OT remaining exact');
+
+// NOT proportional: changing OT does not rescale N deductions
+const noOT = C.parseInputs({ base: '185000', overtime: '', taxesW: '12000', insuranceW: '29000', taxesN: '', insuranceN: '', housing: '42000', utilities: '9500', transport: '8000' });
+ok(C.scenarios(noOT).withoutOT.deductions === 41000, 'no proportional scaling');
+
+// ---------- marginal rate ----------
+ok(near(C.marginalRate(full, { marginalPct: C.parseField('18') }).rate, 0.18), 'entered marginal wins');
+ok(near(C.marginalRate(full, { marginalPct: C.parseField('') }).rate, 41000 / 213000), 'falls back to effective, labeled');
+
+// ---------- support outcomes: reimbursement vs allowance ----------
+const reimb = C.supportOutcome('reimb', 15000, 42000, 0.18);
+ok(reimb.net === 15000 && reimb.mode === 'reimb', 'reimbursement face within cap');
+const reimbCap = C.supportOutcome('reimb', 50000, 42000, 0.18);
+ok(reimbCap.net === 42000 && reimbCap.overCap === 8000, 'reimbursement cannot exceed expense');
+const allow = C.supportOutcome('allow', 15000, 42000, 0.18);
+ok(near(allow.net, 15000 * 0.82) && near(allow.taxPart, 15000 * 0.18), 'allowance taxed at marginal');
+
+// ---------- applyArrangement ----------
+const imp = { housing: { mode: 'reimb' }, transport: { mode: 'reimb' }, oncostPct: C.parseField('15'), marginalPct: C.parseField('18') };
+const arr = { salary: 4000, housing: 12000, transport: 8000 };
+const res = C.applyArrangement(full, arr, imp);
+ok(near(res.workerGain.fromSalary, 4000 * 0.82), 'raise net at 18% marginal');
+ok(res.workerGain.fromHousing === 12000 && res.workerGain.fromTransport === 8000, 'reimbursements full net');
+ok(near(res.employerCost.employerContribution, 600), 'employer contribution separate');
+ok(res.employerCost.perMonth === 4000 * 1.15 + 20000, 'employer monthly exact');
+// row integrity: proposed remaining = scenario remaining + worker gain
+ok(near(res.proposed.withoutOT.remaining, scFull.withoutOT.remaining + res.workerGain.perMonth), 'no double counting: proposed = base scenario + gain');
+
+const impA = { housing: { mode: 'allow' }, transport: { mode: 'reimb' }, oncostPct: C.parseField('15'), marginalPct: C.parseField('18') };
+const resA = C.applyArrangement(full, arr, impA);
+ok(near(resA.workerGain.fromHousing, 12000 * 0.82), 'allowance net at marginal');
+ok(near(resA.workerGain.supportTax, 12000 * 0.18), 'tax only on allowance, not reimbursement');
+
+// ---------- optimizer: three distinct named options ----------
+const avail = { salary: { enabled: true, max: 15000 }, housing: { enabled: true, max: 12000, mode: 'reimb' }, transport: { enabled: true, max: 8000, mode: 'reimb' } };
+const optz = C.optimize(full, 25000, avail, { oncostPct: C.parseField('15'), marginalPct: C.parseField('18') });
+ok(optz.options.length >= 2, 'distinct arrangements generated: ' + optz.options.length);
+ok(optz.options.every(o => o.employer.perMonth <= 25000 + 1e-9), 'every option within budget');
+ok(optz.options.every(o => o.housing <= 12000), 'improvement maxima respected');
+ok(optz.options.some(o => o.name === 'maxBenefit'), 'max-benefit option present');
+ok(optz.options.some(o => o.name === 'salaryFocused' || o.name === 'balanced'), 'distinct class present');
+ok(optz.rankable === true && optz.options[0].best === true, 'best flagged when fully specified');
+// reimbursement caps bind at expenses even if maxima set higher
+const availHigh = { salary: { enabled: false, max: 0 }, housing: { enabled: true, max: 99000, mode: 'reimb' }, transport: { enabled: false, max: 0 } };
+const optzCap = C.optimize(full, 90000, availHigh, { oncostPct: C.parseField('15'), marginalPct: C.parseField('18') });
+ok(optzCap.options[0].housing <= 42000, 'reimbursement capped at recorded expense');
+// ranking withheld when marginal unknown with raises enabled
+const optzNoMarg = C.optimize(full, 25000, avail, { oncostPct: C.parseField('15'), marginalPct: C.parseField('') });
+ok(optzNoMarg.rankable === false && !optzNoMarg.options[0].best, 'no best claim without marginal rate when raises enabled');
+ok(optzNoMarg.options.length > 0, 'options still generated without ranking');
+const optzDet = C.optimize(full, 25000, avail, { oncostPct: C.parseField('15'), marginalPct: C.parseField('18') });
+ok(JSON.stringify(optzDet.options.map(o => [o.salary, o.housing, o.transport])) === JSON.stringify(optz.options.map(o => [o.salary, o.housing, o.transport])), 'optimizer deterministic');
+
+// ---------- retention ----------
+ok(C.retention(24600 * 12 * 12, '900000').avoid === 4, 'avoided departures = ceil(annual/replacement)');
+ok(!C.retention(24600 * 12 * 12, '').computable, 'unknown replacement -> not computable');
+ok(!C.retention(0, '900000').computable, 'zero additional cost -> not computable');
+
+// ---------- validation ----------
+const vOk = C.validate(full, '12');
+ok(vOk.ok && vOk.errors.length === 0, 'valid offer passes');
+const vBad1 = C.validate(C.parseInputs({ base: '' }), '1');
+ok(vBad1.errors.some(e => e.field === 'base' && e.code === 'required'), 'base required');
+const vBad2 = C.validate(C.parseInputs({ base: '15000000' }), '1');
+ok(vBad2.errors.some(e => e.field === 'base' && e.code === 'too-large'), 'unrealistically large base rejected');
+const vBad3 = C.validate(C.parseInputs({ base: '185000', overtime: '-1' }), '1');
+ok(vBad3.errors.some(e => e.field === 'overtime' && e.code === 'invalid'), 'negative rejected');
+const vBad4 = C.validate(full, '0.5');
+ok(vBad4.errors.some(e => e.field === 'workers'), 'worker count must be integer >= 1');
+const vWarn = C.validate(C.parseInputs({ base: '185000', overtime: '200000', taxesW: '12000', insuranceW: '29000', taxesN: '', insuranceN: '', housing: '42000', utilities: '9500', transport: '8000' }), '1');
+ok(vWarn.warnings.some(w => w.code === 'ot-exceeds-base'), 'unrealistic OT warns');
+
+console.log('calc+validation: ' + passed + ' passed, ' + failed + ' failed');
+
+// ---------- store layer ----------
+mem.clear();
+const db = require('../store.js'); // fresh require anyway (same instance is fine after clear)
+
+// seed
+mem.clear();
+const S2 = require('../store.js');
+const seeded = SEED.seed(S2, false);
+ok(seeded === true && S2.raw().offers.length === 4, 'demo seeds 4 offers');
+ok(SEED.seed(S2, false) === false, 'seeding is idempotent');
+ok(S2.raw().templates.length === 1, 'demo template seeded');
+
+// offer CRUD
+const o1 = S2.createOffer({ name: 'Test Offer', company: 'X Co' });
+ok(S2.getOffer(o1.id).name === 'Test Offer', 'create + get');
+S2.updateOfferDeep(o1.id, o => { o.inputs.base = '200000'; });
+ok(S2.getOffer(o1.id).inputs.base === '200000', 'deep update persists');
+
+// persistence across "reload"
+const json = mem.get('mirai.db.v3');
+ok(json && json.includes('Test Offer'), 'localStorage contains the offer');
+delete require.cache[require.resolve('../store.js')];
+const S3 = require('../store.js');
+ok(S3.getOffer(o1.id) !== null, 'data survives module reload (persisted)');
+
+// duplicate
+const dup = S3.duplicateOffer(o1.id);
+ok(dup && dup.id !== o1.id && dup.status === 'draft', 'duplicate resets to draft');
+ok(dup.inputs.base === '200000', 'duplicate copies inputs');
+
+// snapshot immutability
+S3.updateOfferDeep(o1.id, o => { o.improvement.selected = { salary: 5000, housing: 12000, transport: 0 }; o.status = 'ready'; });
+const snap = S3.captureSnapshot(o1.id);
+ok(snap.selected.salary === 5000 && snap.status === 'shared' || snap.status === 'ready', 'snapshot captured');
+S3.updateOfferDeep(o1.id, o => { o.improvement.selected.salary = 99000; o.inputs.base = '111'; });
+const snapAfter = S3.getOffer(o1.id).snapshot;
+ok(snapAfter.selected.salary === 5000, 'share snapshot immutable after later edits');
+ok(snapAfter.inputs.base === '200000', 'snapshot inputs frozen');
+ok(S3.getOffer(o1.id).status === 'shared', 'ready offer becomes shared after capture');
+
+// compare max 3
+['a','b','c','d'].forEach(id => S3.createOffer({ name: 'cmp-' + id }));
+S3.clearCompare();
+S3.raw().offers.filter(o => o.name.startsWith('cmp-')).forEach(o => S3.toggleCompare(o.id));
+ok(S3.getCompare().length === 3, 'compare selection capped at 3');
+
+// stats only from real data
+const st = S3.stats();
+ok(st.total === S3.raw().offers.length, 'total matches store');
+ok(typeof st.coveredPositions === 'number', 'covered positions computed');
+
+// templates
+const o1Fresh = S3.getOffer(o1.id); // S3 deserialized its own copy; the original reference is stale
+const t1 = S3.createTemplate(o1Fresh, 'Tpl A');
+ok(S3.listTemplates().some(t => t.id === t1.id), 'template created from offer');
+S3.updateTemplate(t1.id, { name: 'Tpl B' });
+ok(S3.getTemplate(t1.id).name === 'Tpl B', 'template renamed');
+const fromTpl = S3.offerFromTemplate(t1.id);
+ok(fromTpl && fromTpl.inputs.base === '111', 'offer from template carries values');
+
+// ---------- i18n consistency ----------
+{
+  const src = readFileSync(new URL('../i18n.js', import.meta.url), 'utf8');
+  const sandbox = {};
+  vm.createContext(sandbox);
+  vm.runInContext(src + '\nthis.I18N = I18N;', sandbox);
+  const I18N = sandbox.I18N;
+  const enKeys = Object.keys(I18N.en).sort();
+  for (const l of ['ja', 'id']) {
+    ok(JSON.stringify(Object.keys(I18N[l]).sort()) === JSON.stringify(enKeys), l + ' key set == en');
+    Object.keys(I18N[l]).forEach(k => ok(typeof I18N[l][k] === 'string' && I18N[l][k].length > 0, l + '.' + k + ' non-empty'));
+  }
+  ok(!enKeys.some(k => k.indexOf('.') > 0 && !I18N.en[k]), 'no broken keys');
+}
+
+console.log((passed) + ' passed, ' + (failed) + ' failed (total)');
+process.exit(failed ? 1 : 0);

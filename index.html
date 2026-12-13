@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MIRAI — Better offers. Stronger retention.</title>
+<meta name="description" content="Mirai helps employers in Japan understand, improve and share employment offers for foreign workers.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26' font-weight='bold' font-family='Arial'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<nav class="land-nav">
+  <div class="land-nav-inner">
+    <a class="slogo" href="index.html"><span class="brand-mark">MIRAI</span><span class="brand-tag" data-i18n="brand.product"></span></a>
+    <span class="spacer"></span>
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button type="button" class="lang-btn" data-lang="ja">日本語</button>
+      <button type="button" class="lang-btn" data-lang="en">EN</button>
+      <button type="button" class="lang-btn" data-lang="id">ID</button>
+    </div>
+    <a class="btn btn-primary btn-sm" href="dashboard.html" data-i18n="land.cta.start"></a>
+  </div>
+</nav>
+
+<main class="land-main">
+  <section class="land-hero">
+    <h1 data-i18n="land.h1"></h1>
+    <p class="sub" data-i18n="land.sub"></p>
+    <div class="land-ctas">
+      <a class="btn btn-primary btn-lg" href="dashboard.html" data-i18n="land.cta.start"></a>
+      <a class="btn btn-lg" href="dashboard.html?demo=1" data-i18n="land.cta.demo"></a>
+    </div>
+    <div class="land-stats">
+      <p class="land-stat" data-i18n="land.stat1"></p>
+      <p class="land-stat" data-i18n="land.stat2"></p>
+      <p class="land-stat-src" data-i18n="land.statSrc"></p>
+    </div>
+  </section>
+
+  <section class="land-section">
+    <p class="land-kicker" data-i18n="land.previewTitle"></p>
+    <div class="land-preview">
+      <img src="assets/product-step1.png" alt="Mirai offer simulator — income after listed expenses with and without overtime" id="previewImg">
+      <p class="land-preview-cap" data-i18n="r1.title"></p>
+    </div>
+  </section>
+
+  <section class="land-section">
+    <p class="land-kicker" data-i18n="land.wf.kicker"></p>
+    <div class="land-wf">
+      <div class="land-wf-item"><h3 data-i18n="land.wf.1.t"></h3><p data-i18n="land.wf.1.d"></p></div>
+      <div class="land-wf-item"><h3 data-i18n="land.wf.2.t"></h3><p data-i18n="land.wf.2.d"></p></div>
+      <div class="land-wf-item"><h3 data-i18n="land.wf.3.t"></h3><p data-i18n="land.wf.3.d"></p></div>
+    </div>
+  </section>
+
+  <section class="land-section">
+    <p class="land-kicker" id="baKicker">Before / After</p>
+    <div class="land-ba" id="baWrap"></div>
+    <p class="small muted" style="margin-top:12px" data-i18n="land.ba.caption"></p>
+  </section>
+
+  <footer class="land-foot">
+    <p data-i18n="land.foot.product"></p>
+    <p style="margin-top:6px" data-i18n="foot.note"></p>
+  </footer>
+</main>
+
+<script src="i18n.js"></script>
+<script src="calc.js"></script>
+<script src="store.js"></script>
+<script src="seed.js"></script>
+<script src="ui.js"></script>
+<script src="landing.js"></script>
+</body>
+</html>
