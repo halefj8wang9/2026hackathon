@@ -25,7 +25,7 @@
     }).join('');
     shell.innerHTML =
       '<header class="wtop">' +
-        '<a class="slogo" href="../index.html"><span class="brand-mark">MIRAI</span><span class="brand-tag" data-i18n="wn.brand"></span></a>' +
+        '<a class="slogo" href="../../index.html"><span class="brand-mark">MIRAI</span><span class="brand-tag" data-i18n="wn.brand"></span></a>' +
         '<span class="spacer"></span>' +
         '<div class="lang-switch" role="group" aria-label="Language">' +
           '<button type="button" class="lang-btn" data-lang="ja">日本語</button>' +
