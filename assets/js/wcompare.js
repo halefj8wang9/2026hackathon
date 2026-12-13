@@ -63,7 +63,8 @@
     function maxOf(k) { return Math.max.apply(null, ms.map(function (m) { return Math.max(0, m[k]); }).concat([1])); }
     function row(k, opts) {
       opts = opts || {};
-      var out = '<div class="xcell metric">' + esc(U.t('wc.m.' + (k === 'ot' ? 'ot' : k === 'ded' ? 'ded' : k))) + '</div>';
+      var crit = CRITERIA.find(function (c0) { return c0[0] === k; });
+      var out = '<div class="xcell metric">' + esc(crit ? U.t(crit[1]) : k) + '</div>';
       ms.forEach(function (m, i) {
         var v = m[k];
         if (v == null) { out += '<div class="xcell"><span class="v muted">—</span></div>'; return; }
