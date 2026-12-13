@@ -47,6 +47,7 @@
       }).join('') + '</div>' +
       '<select id="lloc" title="' + U.esc(U.t('list.locFilter')) + '">' + locOptions() + '</select>' +
       '<button type="button" class="chipbtn' + (state.favOnly ? ' active' : '') + '" id="lFav" title="' + U.esc(U.t('list.favs')) + '">' + U.esc(U.t('list.favs')) + '</button>' +
+      '<button type="button" class="btn btn-sm" id="btnImportReq" title="' + U.esc(U.t('list.importReq')) + '">' + U.icon('doc') + ' ' + U.esc(U.t('list.importReq')) + '</button>' +
       '<select id="lsort">' +
         ['updated', 'name', 'workers'].map(function (s) {
           return '<option value="' + s + '"' + (state.sort === s ? ' selected' : '') + '>' + U.esc(U.t('list.sort.' + s)) + '</option>';
@@ -75,6 +76,40 @@
     });
     p.querySelectorAll('[data-act]').forEach(function (b) {
       b.addEventListener('click', function () { act(b.getAttribute('data-act'), b.getAttribute('data-id')); });
+    });
+
+    var reqFile = document.createElement('input');
+    reqFile.type = 'file'; reqFile.accept = '.json'; reqFile.style.display = 'none';
+    document.body.appendChild(reqFile);
+    var bir = document.getElementById('btnImportReq');
+    if (bir) bir.addEventListener('click', function () { reqFile.click(); });
+    reqFile.addEventListener('change', function () {
+      var f = reqFile.files && reqFile.files[0]; if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        reqFile.value = '';
+        try {
+          var d = JSON.parse(String(rd.result || ''));
+          if (!d || d.kind !== 'mirai-compensation-request') { U.toast(U.t('dash.importBad'), 'bad'); return; }
+          var r = d.request || {};
+          var inc = r.include || {};
+          var parts = [];
+          if (r.asks) ['salary', 'housing', 'transport', 'other'].forEach(function (k) { var v = C.parseField(r.asks[k]); if (v.provided && v.value > 0) parts.push('<li>+' + U.esc(U.fmtYen(v.value)) + ' ' + U.esc(U.t(k === 'salary' ? 's2.raise' : k === 'housing' ? 's2.housingSub' : k === 'transport' ? 's2.transportSub' : (r.otherLabel || 'other'))) + '</li>'); });
+          if (r.overtimeNote) parts.push('<li>' + U.esc(r.overtimeNote) + '</li>');
+          if (inc.personalNote && r.note) parts.push('<li><i>' + U.esc(r.note) + '</i></li>');
+          var ov = document.createElement('div');
+          ov.className = 'modal-ov';
+          ov.innerHTML = '<div class="modal" role="dialog" aria-modal="true"><p class="panel-title">' + U.esc(U.t('list.reqTitle')) + '</p>' +
+            '<p class="muted small">' + U.esc(d.company || '—') + ' · ' + U.esc(d.job || '') + '</p>' +
+            '<ul class="note-list" style="margin:10px 0">' + (parts.length ? parts.join('') : '<li>' + U.esc(U.t('list.reqEmpty')) + '</li>') + '</ul>' +
+            '<p class="hint">' + U.esc(U.t('list.reqNote')) + '</p>' +
+            '<div class="modal-actions"><button type="button" class="btn btn-primary" data-x>' + U.esc(U.t('c.confirm')) + '</button></div></div>';
+          document.body.appendChild(ov);
+          ov.querySelector('[data-x]').addEventListener('click', function () { ov.remove(); });
+          ov.addEventListener('click', function (e) { if (e.target === ov) ov.remove(); });
+        } catch (e) { U.toast(U.t('dash.importBad'), 'bad'); }
+      };
+      rd.readAsText(f);
     });
   }
 

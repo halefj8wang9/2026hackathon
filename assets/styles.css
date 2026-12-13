@@ -523,3 +523,44 @@ details.adv > div { padding-bottom: 8px; }
 .land-aud { display: flex; gap: 10px; align-items: center; margin-top: 14px; font-size: 13.5px; flex-wrap: wrap; }
 .aud-tag { color: var(--ink-faint); font-weight: 600; }
 .aud-sep { color: var(--line); }
+
+/* ---- landing: two-sided split buttons ---- */
+.land-split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 22px; max-width: 720px; }
+.split-card { display: block; border: 1px solid var(--line); background: var(--panel); border-radius: 14px; padding: 20px 20px 16px; color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s, transform .12s; }
+.split-card:hover { border-color: var(--blue); box-shadow: 0 4px 18px rgba(37, 99, 235, .10); text-decoration: none; transform: translateY(-1px); }
+.split-k { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--blue-ink); margin-bottom: 6px; }
+.split-card h3 { font-size: 19px; font-weight: 800; letter-spacing: -.01em; margin-bottom: 5px; }
+.split-d { color: var(--ink-soft); font-size: 13.5px; margin-bottom: 12px; }
+.split-go { color: var(--blue); font-weight: 700; font-size: 13.5px; }
+.land-try-link { margin-top: 14px; font-size: 13.5px; color: var(--ink-soft); }
+@media (max-width: 640px) { .land-split { grid-template-columns: 1fr; } }
+
+/* ---- worker app shell + components ---- */
+.worker-app-body { background: var(--bg); }
+.wshell { min-height: 100vh; }
+.wtop { display: flex; align-items: center; gap: 12px; background: #fff; border-bottom: 1px solid var(--line); padding: 11px 20px; position: sticky; top: 0; z-index: 40; }
+.wtop .spacer { flex: 1; }
+.wtabs { display: flex; gap: 6px; padding: 10px 20px 0; background: #fff; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: thin; position: sticky; top: 48px; z-index: 39; }
+.wtab { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; padding: 8px 13px 10px; font-size: 13px; font-weight: 600; color: var(--ink-soft); text-decoration: none; border-bottom: 2.5px solid transparent; margin-bottom: -1px; }
+.wtab .icon { flex-shrink: 0; }
+.wtab:hover { color: var(--ink); text-decoration: none; }
+.wtab.active { color: var(--blue-ink); border-bottom-color: var(--blue); }
+@media (max-width: 780px) {
+  .wtabs { padding: 8px 12px 0; }
+  .wtab span { display: none; }
+  .wtab { padding: 8px 10px 10px; }
+  .wtab .icon { width: 20px; height: 20px; }
+}
+.wpage { max-width: 1180px; margin: 0 auto; padding: 20px; }
+@media (max-width: 640px) { .wpage { padding: 14px 12px 30px; } }
+
+.wstat-rows { display: grid; gap: 2px; margin: 12px 0; }
+.wstat-row { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
+.wstat-row:last-child { border-bottom: 0; }
+.wstat-row .k { color: var(--ink-soft); }
+.wstat-row .v { font-weight: 800; font-variant-numeric: tabular-nums; }
+.prio-scale { display: flex; justify-content: space-between; align-items: center; margin-top: 2px; }
+.prio-scale strong { color: var(--blue-ink); font-variant-numeric: tabular-nums; }
+.org-badge { margin-bottom: 10px; }
+.org-name, .org-sel { width: 100%; font-size: 12.5px; font-weight: 700; color: var(--ink-soft); }
+.org-sel { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: #fff; font-family: inherit; }

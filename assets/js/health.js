@@ -6,6 +6,8 @@
   else { root.MiraiHealth = factory(root.MiraiCalc); }
 }(typeof self !== 'undefined' ? self : this, function (C) {
   'use strict';
+  var _fmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+  function fy(n) { return '¥' + _fmt.format(Math.round(Math.abs(n))); }
 
   // offer: store offer object. opts: { thresholds, arr, modes, oncostPct, marginalPct }
   // thresholds are advisory defaults the employer can change, not legal requirements.
@@ -43,7 +45,7 @@
         marginalPct: C.parseField(opts.marginalPct != null ? opts.marginalPct : imp.marginalPct)
       });
       if (budget.provided && budget.value > 0 && res.employerCost.perMonth > budget.value + 1e-9) {
-        add('critical', 'over-budget', 'budget', 2, { x: Math.round(res.employerCost.perMonth - budget.value) });
+        add('critical', 'over-budget', 'budget', 2, { x: fy(res.employerCost.perMonth - budget.value) });
       }
       var salMax = C.parseField(imp.salary && imp.salary.max).value || 0;
       var houMax = C.parseField(imp.housing && imp.housing.max).value || 0;
@@ -52,7 +54,7 @@
       var overHous = imp.housing && imp.housing.enabled && houMax > 0 && sel.housing > houMax + 1e-9;
       var overTr = imp.transport && imp.transport.enabled && traMax > 0 && sel.transport > traMax + 1e-9;
       if (overSal || overHous || overTr) add('critical', 'over-max', null, 2);
-      if (res.workerGain.supportOverCap > 0) add('review', 'reimb-over', null, 2, { x: Math.round(res.workerGain.supportOverCap) });
+      if (res.workerGain.supportOverCap > 0) add('review', 'reimb-over', null, 2, { x: fy(res.workerGain.supportOverCap) });
       if (sel.salary > 0 && !C.parseField(opts.oncostPct != null ? opts.oncostPct : imp.oncostPct).provided) add('review', 'oncost-missing', 'oncost', 2);
       if (sel.salary > 0 && !C.parseField(opts.marginalPct != null ? opts.marginalPct : imp.marginalPct).provided) add('review', 'marginal-missing', 'marginal', 2);
     }
@@ -67,11 +69,11 @@
       }
       var takeN = sc.withoutOT.takeHome;
       if (takeN > 0 && o.housing.value / takeN * 100 > th.housingShare) add('review', 'housing-share', 'housing', 1, { pct: Math.round(o.housing.value / takeN * 100), th: th.housingShare });
-      if (o.transport.value > th.transportAbs) add('review', 'transport-high', 'transport', 1, { x: Math.round(o.transport.value), th: Math.round(th.transportAbs) });
+      if (o.transport.value > th.transportAbs) add('review', 'transport-high', 'transport', 1, { x: fy(o.transport.value), th: fy(th.transportAbs) });
       if (grossW > 0 && sc.withOT.deductions / grossW > 0.4) add('review', 'deductions-inconsistent', 'taxesW', 1, { pct: Math.round(sc.withOT.deductions / grossW * 100) });
       var fot = C.parseField(det.fixedOvertimeAllowance);
       if (fot.provided && fot.value > 0 && o.overtime.value > 0) add('info', 'fixed-ot-check', null, 1);
-      if (sc.withoutOT.remaining < 0) add('critical', 'deficit', null, 1, { x: Math.round(sc.withoutOT.remaining) });
+      if (sc.withoutOT.remaining < 0) add('critical', 'deficit', null, 1, { x: fy(sc.withoutOT.remaining) });
     }
 
     // missing information

@@ -8,10 +8,11 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var KEY = 'mirai.db.v4';
-  var LEGACY_KEYS = ['mirai.db.v3'];
-  var SEED_FLAG_VERSION = 4;
-  var EXPORT_VERSION = 4;
+  var KEY = 'mirai.emp.db.v5';
+  var LEGACY_KEYS = ['mirai.db.v4', 'mirai.db.v3'];
+  var SEED_FLAG_VERSION = 5;
+  var EXPORT_VERSION = 5;
+  var DEFAULT_ORG = 'org-nagoya';
 
   function blankDb() { return { offers: [], templates: [], compare: [], seededV: 0, prefs: {}, schemaV: EXPORT_VERSION }; }
 
@@ -33,10 +34,24 @@
       if (!o.improvement || typeof o.improvement !== 'object') o.improvement = emptyImprovement();
       o.details = Object.assign(emptyDetails(), typeof o.details === 'object' ? o.details : {});
       o.scenarios = Array.isArray(o.scenarios) ? o.scenarios.filter(function (sc) { return sc && typeof sc === 'object' && typeof sc.id === 'string'; }) : [];
+      o.orgId = typeof o.orgId === 'string' && o.orgId ? o.orgId : DEFAULT_ORG;
       o.favorite = !!o.favorite;
       return o;
     });
     return base;
+  }
+
+  function activeOrg() {
+    var p = db.prefs;
+    if (p && typeof p.activeOrg === 'string' && p.activeOrg) return p.activeOrg;
+    return DEFAULT_ORG;
+  }
+  function setActiveOrg(id) { if (!db.prefs) db.prefs = {}; db.prefs.activeOrg = id; save(); }
+  function orgs() {
+    var ids = { DEFAULT_ORG: 1 };
+    ids[activeOrg()] = 1;
+    db.offers.forEach(function (o) { ids[o.orgId || DEFAULT_ORG] = 1; });
+    return Object.keys(ids);
   }
 
   // Migrate a v3 offer: improvement.selected becomes the first (preferred) scenario.
@@ -62,16 +77,22 @@
     return d;
   }
 
+  function tagOrg(d) {
+    (d.offers || []).forEach(function (o) { if (o && typeof o === 'object' && !o.orgId) o.orgId = DEFAULT_ORG; });
+    (d.templates || []).forEach(function (t) { if (t && typeof t === 'object' && !t.orgId) t.orgId = DEFAULT_ORG; });
+    return d;
+  }
+
   function loadRaw() {
     try {
       var raw = localStorage.getItem(KEY);
-      if (raw) { var d = JSON.parse(raw); if (d && Array.isArray(d.offers)) return sanitizeDb(d); }
+      if (raw) { var d = JSON.parse(raw); if (d && Array.isArray(d.offers)) return sanitizeDb(tagOrg(d)); }
       // migrate legacy versions forward instead of losing user data
       for (var i = 0; i < LEGACY_KEYS.length; i++) {
         var lr = localStorage.getItem(LEGACY_KEYS[i]);
         if (!lr) continue;
         var legacy = JSON.parse(lr);
-        if (legacy && Array.isArray(legacy.offers)) return sanitizeDb(migrateV3(legacy));
+        if (legacy && Array.isArray(legacy.offers)) return sanitizeDb(tagOrg(migrateV3(legacy)));
       }
     } catch (e) {}
     return blankDb();
@@ -117,6 +138,7 @@
       inputs: emptyInputs(),
       improvement: emptyImprovement(),
       details: emptyDetails(), scenarios: [], favorite: false,
+      orgId: (patch && patch.orgId) || activeOrg(),
       createdAt: now(), updatedAt: now(),
       sharedAt: null, snapshot: null
     }, patch || {});
@@ -126,7 +148,12 @@
     save();
     return o;
   }
-  function getOffer(id) { return db.offers.find(function (o) { return o.id === id; }) || null; }
+  // Organization boundary: never return or modify another organization's record.
+  function getOffer(id) {
+    var o = db.offers.find(function (x) { return x.id === id; }) || null;
+    if (o && (o.orgId || DEFAULT_ORG) !== activeOrg()) return null;
+    return o;
+  }
   function updateOffer(id, patch) {
     var o = getOffer(id);
     if (!o) return null;
@@ -189,7 +216,7 @@
 
   function listOffers(filter) {
     filter = filter || {};
-    var arr = db.offers.slice();
+    var arr = db.offers.filter(function (o) { return (o.orgId || DEFAULT_ORG) === activeOrg(); });
     if (filter.status && filter.status !== 'all') arr = arr.filter(function (o) { return o.status === filter.status; });
     if (filter.q) {
       var q = String(filter.q).toLowerCase();
@@ -211,15 +238,16 @@
   }
   // All stats computed from real saved data only.
   function stats() {
-    var total = db.offers.length;
-    var drafts = db.offers.filter(function (o) { return o.status === 'draft'; }).length;
-    var archived = db.offers.filter(function (o) { return o.status === 'archived'; }).length;
+    var mine = db.offers.filter(function (o) { return (o.orgId || DEFAULT_ORG) === activeOrg(); });
+    var total = mine.length;
+    var drafts = mine.filter(function (o) { return o.status === 'draft'; }).length;
+    var archived = mine.filter(function (o) { return o.status === 'archived'; }).length;
     // Sum of "workers affected" per offer. Multiple offers may cover the same
     // people — this is a sum across offers, not a headcount.
-    var coveredPositions = db.offers.reduce(function (a, o) { return o.status === 'archived' ? a : a + workersOf(o); }, 0);
-    var recent = db.offers.slice().sort(function (a, b) { return (b.updatedAt || '').localeCompare(a.updatedAt || ''); })[0] || null;
-    var scenariosTotal = db.offers.reduce(function (a, o) { return a + (Array.isArray(o.scenarios) ? o.scenarios.length : 0); }, 0);
-    var favorites = db.offers.filter(function (o) { return o.favorite; }).length;
+    var coveredPositions = mine.reduce(function (a, o) { return o.status === 'archived' ? a : a + workersOf(o); }, 0);
+    var recent = mine.slice().sort(function (a, b) { return (b.updatedAt || '').localeCompare(a.updatedAt || ''); })[0] || null;
+    var scenariosTotal = mine.reduce(function (a, o) { return a + (Array.isArray(o.scenarios) ? o.scenarios.length : 0); }, 0);
+    var favorites = mine.filter(function (o) { return o.favorite; }).length;
     return { total: total, drafts: drafts, archived: archived, coveredPositions: coveredPositions, recent: recent, scenariosTotal: scenariosTotal, favorites: favorites };
   }
 
@@ -368,13 +396,14 @@
         return imp;
       })(),
       company: fromOffer.company || '', job: fromOffer.job || '', location: fromOffer.location || '',
+      orgId: fromOffer.orgId || activeOrg(),
       createdAt: now(), updatedAt: now()
     };
     db.templates.unshift(t);
     save();
     return t;
   }
-  function listTemplates() { return db.templates.slice(); }
+  function listTemplates() { return db.templates.filter(function (t) { return (t.orgId || DEFAULT_ORG) === activeOrg(); }); }
   function getTemplate(id) { return db.templates.find(function (t) { return t.id === id; }) || null; }
   function updateTemplate(id, patch) {
     var t = getTemplate(id);
@@ -405,7 +434,7 @@
   }
 
   // ---------- compare selection ----------
-  function getCompare() { return db.compare.slice(0, 3); }
+  function getCompare() { return db.compare.filter(function (id) { return !!getOffer(id); }).slice(0, 3); }
   function toggleCompare(id) {
     var i = db.compare.indexOf(id);
     if (i >= 0) db.compare.splice(i, 1);
@@ -420,6 +449,7 @@
 
   return {
     save: save, raw: raw, resetAll: resetAll,
+    activeOrg: activeOrg, setActiveOrg: setActiveOrg, orgs: orgs, DEFAULT_ORG: DEFAULT_ORG,
     emptyInputs: emptyInputs, emptyImprovement: emptyImprovement,
     createOffer: createOffer, getOffer: getOffer, updateOffer: updateOffer,
     updateOfferDeep: updateOfferDeep, duplicateOffer: duplicateOffer, removeOffer: removeOffer,

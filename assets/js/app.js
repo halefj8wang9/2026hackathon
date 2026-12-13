@@ -1121,6 +1121,7 @@
     h += '<button type="button" class="btn btn-primary" id="btnCopy"' + (invalid ? ' disabled' : '') + '>' + U.icon('copy') + U.esc(U.t('s3.copy')) + '</button>';
     h += '<button type="button" class="btn" id="btnPdf"' + (invalid ? ' disabled' : '') + '>' + U.icon('download') + U.esc(U.t('s3.pdf')) + '</button>';
     h += '<a class="btn" id="btnWorker" href="share.html?id=' + encodeURIComponent(doc().id) + '"' + (kind === 'template' ? ' style="display:none"' : '') + '>' + U.icon('share') + U.esc(U.t('s3.open')) + '</a>';
+    if (kind === 'offer') h += '<button type="button" class="btn" id="btnOfferFile">' + U.icon('download') + U.esc(U.t('s3.offerFile')) + '</button>';
     if (kind === 'offer' && (d.status === 'ready' || d.status === 'shared')) h += '<button type="button" class="btn btn-ghost" id="btnSnapshot">' + U.esc(U.t('s3.regen')) + '</button>';
     h += '</div>';
 
@@ -1144,6 +1145,17 @@
     if (bc) bc.addEventListener('click', copySummary);
     var bp = document.getElementById('btnPdf');
     if (bp) bp.addEventListener('click', printPdf);
+    var bof = document.getElementById('btnOfferFile');
+    if (bof) bof.addEventListener('click', function () {
+      var snap = MiraiSnap.buildOfferSnapshot(doc(), MiraiStore.preferredScenario ? MiraiStore.preferredScenario(doc()) : null);
+      var blob = new Blob([JSON.stringify(snap, null, 2)], { type: 'application/json' });
+      var lnk = document.createElement('a');
+      lnk.href = URL.createObjectURL(blob);
+      lnk.download = 'mirai-offer-' + (doc().company ? doc().company.replace(/[^a-z0-9]+/gi, '-').toLowerCase() : 'offer') + '.json';
+      document.body.appendChild(lnk); lnk.click();
+      setTimeout(function () { URL.revokeObjectURL(lnk.href); lnk.remove(); }, 400);
+      U.toast(U.t('s3.fileSaved'));
+    });
     var bs = document.getElementById('btnSnapshot');
     if (bs) bs.addEventListener('click', function () { MiraiStore.captureSnapshot(doc().id); U.toast(U.t('toast.snapshot')); offer = MiraiStore.getOffer(doc().id); renderAll(); });
 

@@ -25,6 +25,7 @@
         '<a class="slogo" href="../index.html"><span class="brand-mark">MIRAI</span><span class="brand-tag" data-i18n="brand.tagline"></span></a>' +
         '<nav class="snav">' + navHtml + '</nav>' +
         '<div class="sside-foot">' +
+          '<div class="org-badge" id="orgBadge" title="' + "" + '"></div>' +
           '<a class="btn btn-primary btn-block" href="app.html">' + U.icon('plus') + '<span data-i18n="nav.newOffer"></span></a>' +
           '<button type="button" class="btn btn-ghost btn-block btn-sm" id="btnResetDemo">' + U.icon('archive') + '<span data-i18n="c.resetDemo"></span></button>' +
           '<div class="lang-switch slim" role="group" aria-label="Language">' +
@@ -66,6 +67,18 @@
     document.getElementById('btnMenu').addEventListener('click', function () {
       shell.classList.toggle('nav-open');
     });
+
+    // organization switcher (only shown when more than one organization exists locally)
+    (function () {
+      var badge = document.getElementById('orgBadge');
+      if (!badge || typeof MiraiStore.orgs !== 'function') return;
+      var orgs = MiraiStore.orgs();
+      var cur = MiraiStore.activeOrg();
+      if (orgs.length < 2) { badge.innerHTML = '<span class="org-name">' + U.esc(cur) + '</span>'; return; }
+      badge.innerHTML = '<select id="orgSel" class="org-sel">' + orgs.map(function (id) { return '<option value="' + U.esc(id) + '"' + (id === cur ? ' selected' : '') + '>' + U.esc(id) + '</option>'; }).join('') + '</select>';
+      var sel = document.getElementById('orgSel');
+      sel.addEventListener('change', function () { MiraiStore.setActiveOrg(sel.value); renderPage && renderPage(); });
+    })();
 
     renderPage && renderPage();
     return {

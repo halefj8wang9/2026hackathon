@@ -59,14 +59,14 @@ try {
   await sleep(1200);
   const l0 = await ev(cdp, () => ({
     h1: document.querySelector('h1')?.textContent,
-    ctas: [...document.querySelectorAll('.land-ctas a')].map(a => a.getAttribute('href')),
+    ctas: [...document.querySelectorAll('.split-card, .land-try-link a')].map(a => a.getAttribute('href')),
     stat: document.querySelector('.land-stat')?.textContent,
     ba: document.querySelectorAll('#baWrap .panel').length,
     baNum: document.querySelector('#baWrap .big-num')?.textContent,
     nav: !!document.querySelector('.land-nav')
   }));
   ok(l0.h1 === 'Better offers. Stronger retention.', 'landing headline');
-  ok(l0.ctas.includes('pages/dashboard.html') && l0.ctas.includes('pages/dashboard.html?demo=1'), 'Get Started + Try Demo CTAs: ' + l0.ctas.join(', '));
+  ok(l0.ctas.includes('pages/dashboard.html') && l0.ctas.includes('pages/dashboard.html?demo=1') && l0.ctas.includes('pages/worker.html'), 'Get Started + Try Demo + worker CTAs: ' + l0.ctas.join(', '));
   ok(/35%/.test(l0.stat), 'case-supported stat shown');
   ok(l0.ba === 2, 'live before/after comparison from seed data');
   ok(l0.baNum && l0.baNum.startsWith('¥'), 'before number rendered: ' + l0.baNum);
@@ -438,6 +438,110 @@ try {
   ok(m0.menuBtn, 'mobile menu button');
   await shot(cdp, 'p-11-mobile.png');
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+
+
+  // ============ TWO-SIDED PLATFORM: WORKER APP ============
+  await nav(cdp, BASE + '/index.html');
+  await ev(cdp, () => { localStorage.clear(); location.reload(); });
+  await sleep(1200);
+  const ls = await ev(cdp, () => ({
+    split: [...document.querySelectorAll('.split-card')].map(a => a.getAttribute('href')),
+    splitTitles: [...document.querySelectorAll('.split-card h3')].map(h2 => h2.textContent)
+  }));
+  ok(ls.split.length === 2 && ls.split.includes('pages/dashboard.html') && ls.split.includes('pages/worker.html'), 'landing has both audience buttons: ' + ls.split.join(', '));
+
+  await nav(cdp, BASE + '/pages/w/dashboard.html');
+  const wd0 = await ev(cdp, () => ({
+    stats: document.querySelectorAll('.stat-card').length,
+    rows: document.querySelectorAll('.offer-row').length,
+    tabs: document.querySelectorAll('.wtab').length,
+    txt: document.querySelector('#page').textContent
+  }));
+  ok(wd0.tabs === 10, 'worker nav has 10 tabs');
+  ok(wd0.stats === 5, 'worker dashboard stat cards from real data: ' + wd0.stats);
+  ok(wd0.rows >= 1, 'worker dashboard lists offers');
+  ok(/8,600/.test(wd0.txt), 'worker dashboard shows after-expense money: ' + (wd0.txt.match(/8,600/) || 'missing'));
+
+  await nav(cdp, BASE + '/pages/w/offers.html');
+  const wo0 = await ev(cdp, () => ({
+    rows: document.querySelectorAll('.offer-row').length,
+    importBtn: !!document.getElementById('btnImport'),
+    names: [...document.querySelectorAll('.offer-name a')].map(a => a.textContent)
+  }));
+  ok(wo0.rows === 2, 'two demo worker offers: ' + wo0.names.join(' | '));
+  ok(wo0.importBtn, 'snapshot import button present');
+
+  await nav(cdp, BASE + '/pages/w/offer.html?id=wdemo-toyota');
+  await sleep(400);
+  const wov0 = await ev(cdp, () => ({
+    primary: document.querySelector('.big-box.primary .big-num')?.textContent,
+    second: document.querySelectorAll('.big-box .big-num')[1]?.textContent,
+    saveMo: document.querySelector('.sum-total-line.primary .v')?.textContent,
+    links: [...document.querySelectorAll('#wres a')].map(a => a.getAttribute('href'))
+  }));
+  ok(wov0.primary === '¥8,600', 'worker no-OT after-all-costs: ' + wov0.primary);
+  ok(wov0.second === '¥32,000', 'worker with-OT figure: ' + wov0.second);
+  ok(wov0.links.some(l => l === 'questions.html?id=wdemo-toyota') && wov0.links.some(l => l === 'request.html?id=wdemo-toyota'), 'question/request shortcuts link to this offer');
+
+  // worker edits affect only the worker copy
+  await ev(cdp, () => { const i = document.getElementById('i-in-base'); i.value = '150000'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+  await sleep(400);
+  const wov1 = await ev(cdp, () => document.querySelector('.big-box.primary .big-num')?.textContent);
+  ok(wov1 === '-¥26,400', 'worker edit recomputes (deficit shown): ' + wov1);
+  await ev(cdp, () => { const i = document.getElementById('i-in-base'); i.value = '185000'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+  await sleep(400);
+
+  await nav(cdp, BASE + '/pages/w/savings.html');
+  const ws0 = await ev(cdp, () => document.querySelectorAll('#gsRes .scn-row').length);
+  ok(ws0 >= 2, 'savings planner evaluates both offers across goal types');
+
+  await nav(cdp, BASE + '/pages/w/compare.html');
+  await ev(cdp, () => { const c = [...document.querySelectorAll('.xpick-chip:not(.small)')]; if (c[0]) c[0].click(); });
+  await sleep(300);
+  await ev(cdp, () => { const c = [...document.querySelectorAll('.xpick-chip:not(.small)')]; if (c[1]) c[1].click(); });
+  await sleep(300);
+  const wc0 = await ev(cdp, () => ({
+    headers: document.querySelectorAll('.xgrid .xcell.head').length,
+    crit: document.querySelectorAll('[data-crit]').length,
+    bars: document.querySelectorAll('.xgrid .xbar span').length
+  }));
+  ok(wc0.headers >= 2, 'worker compare renders two offer columns');
+  ok(wc0.crit >= 10, 'criteria picker covers many comparison dimensions');
+  ok(wc0.bars >= 4, 'common-scale bars render');
+
+  await nav(cdp, BASE + '/pages/w/questions.html?id=wdemo-kanto');
+  const wq0 = await ev(cdp, () => ({
+    sugg: document.querySelectorAll('.hc-item').length,
+    mine: document.querySelectorAll('[data-ans]').length
+  }));
+  ok(wq0.sugg >= 1, 'generated questions from missing information: ' + wq0.sugg);
+  ok(wq0.mine >= 1, 'saved question listed');
+  await ev(cdp, () => { const b = document.querySelector('#btnAddAll'); if (b) b.click(); });
+  await sleep(300);
+  const wq1 = await ev(cdp, () => document.querySelectorAll('[data-ans]').length);
+  ok(wq1 > wq0.mine, 'add-all turns suggestions into saved questions');
+
+  await nav(cdp, BASE + '/pages/w/request.html?id=wdemo-toyota');
+  await ev(cdp, () => { const i = document.getElementById('rq-target'); i.value = '30000'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+  await sleep(300);
+  await ev(cdp, () => { const i = document.getElementById('rq-housing'); i.value = '21400'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+  await sleep(400);
+  const wr0 = await ev(cdp, () => ({
+    gapTxt: document.querySelector('#rqRes .big-num:last-child, #rqRes p.big-num')?.textContent || document.querySelector('#rqRes').textContent,
+    coverTxt: document.querySelector('#rqRes .budget-label')?.textContent || ''
+  }));
+  ok(/21,400/.test(wr0.gapTxt + wr0.coverTxt), 'request builder computes the gap: ' + JSON.stringify([wr0.gapTxt.slice(0, 90), wr0.coverTxt.slice(0, 90)]));
+  await shot(cdp, 'w-01-worker-offer.png');
+
+  // namespaces stay separate: employer data and worker data do not mix
+  await nav(cdp, BASE + '/pages/dashboard.html');
+  const ns = await ev(cdp, () => ({
+    empRows: document.querySelectorAll('.offer-row').length || document.querySelectorAll('[data-open]').length,
+    empKey: localStorage.getItem('mirai.emp.db.v5') ? 1 : 0,
+    wKey: localStorage.getItem('mirai.worker.db.v1') ? 1 : 0
+  }));
+  ok(ns.empKey === 1 && ns.wKey === 1, 'both namespaces persist side by side');
+  ok(ns.empRows >= 5, 'employer dashboard unaffected by worker data');
 
   console.log('PLATFORM E2E: ' + passed + ' passed, ' + failed + ' failed');
 } catch (err) {

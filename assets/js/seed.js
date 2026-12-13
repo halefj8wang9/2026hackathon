@@ -6,7 +6,7 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var SEED_V = 4;
+  var SEED_V = 5;
   function t(iso) { return iso; }
 
   function sample() {
@@ -14,6 +14,7 @@
       {
         id: 'demo-line-toyota', name: 'Line operators — Toyota City Plant',
         company: 'Nagoya Precision Parts Co.', job: 'Line operator', location: 'Toyota City, Aichi',
+        orgId: 'org-nagoya',
         status: 'ready',
         inputs: { base: '185000', overtime: '28000', taxesW: '12000', insuranceW: '29000', taxesN: '10500', insuranceN: '25900', housing: '42000', utilities: '9500', transport: '8000' },
         improvement: {
@@ -30,7 +31,8 @@
       },
       {
         id: 'demo-qc-kiyosu', name: 'Quality inspectors — Kiyosu Plant',
-        company: 'Chubu Auto Components Co.', job: 'Quality inspector', location: 'Kiyosu, Aichi',
+        company: 'Nagoya Precision Parts Co.', job: 'Quality inspector', location: 'Kiyosu, Aichi',
+        orgId: 'org-nagoya',
         status: 'draft',
         inputs: { base: '210000', overtime: '16000', taxesW: '15000', insuranceW: '32000', taxesN: '', insuranceN: '', housing: '58000', utilities: '12000', transport: '6000' },
         improvement: {
@@ -45,7 +47,8 @@
       },
       {
         id: 'demo-forklift-nagakute', name: 'Forklift operators — Nagakute DC',
-        company: 'Mikawa Metal Works Co.', job: 'Forklift operator', location: 'Nagakute, Aichi',
+        company: 'Nagoya Precision Parts Co.', job: 'Forklift operator', location: 'Nagakute, Aichi',
+        orgId: 'org-nagoya',
         status: 'shared',
         inputs: { base: '178000', overtime: '24000', taxesW: '11500', insuranceW: '28000', taxesN: '', insuranceN: '', housing: '45000', utilities: '9000', transport: '7500' },
         improvement: {
@@ -70,7 +73,8 @@
       },
       {
         id: 'demo-weld-ichinomiya', name: 'Welding crew — Ichinomiya Works',
-        company: 'Owari Fabrication Co.', job: 'Welder', location: 'Ichinomiya, Aichi',
+        company: 'Nagoya Precision Parts Co.', job: 'Welder', location: 'Ichinomiya, Aichi',
+        orgId: 'org-nagoya',
         status: 'draft',
         inputs: { base: '180000', overtime: '68000', taxesW: '', insuranceW: '', taxesN: '', insuranceN: '', housing: '62000', utilities: '', transport: '9500' },
         improvement: {
@@ -85,7 +89,8 @@
       },
       {
         id: 'demo-packaging-2025', name: 'Packaging crew — Kasugai Plant (FY2025)',
-        company: 'Chubu Auto Components Co.', job: 'Packaging staff', location: 'Kasugai, Aichi',
+        company: 'Nagoya Precision Parts Co.', job: 'Packaging staff', location: 'Kasugai, Aichi',
+        orgId: 'org-nagoya',
         status: 'archived',
         inputs: { base: '168000', overtime: '18000', taxesW: '9500', insuranceW: '25000', taxesN: '', insuranceN: '', housing: '38000', utilities: '8000', transport: '7000' },
         improvement: {
@@ -97,6 +102,19 @@
         },
         createdAt: t('2026-04-14T02:00:00.000Z'), updatedAt: t('2026-08-30T06:00:00.000Z'),
         sharedAt: null, snapshot: null
+      }
+    ];
+
+    var hiddenOwari = [
+      {
+        id: 'demo-owari-1', name: 'Assembly crew — Gifu Works',
+        company: 'Owari Fabrication Co.', job: 'Assembly worker', location: 'Gifu City, Gifu',
+        orgId: 'org-owari', status: 'ready',
+        inputs: { base: '190000', overtime: '22000', taxesW: '12500', insuranceW: '30000', taxesN: '', insuranceN: '', housing: '48000', utilities: '10000', transport: '7000' },
+        improvement: { budget: '15000', workers: '5', replacementCost: '', salary: { enabled: true, max: '10000' }, housing: { enabled: true, max: '8000', mode: 'reimb' }, transport: { enabled: true, max: '7000', mode: 'reimb' }, oncostPct: '15', marginalPct: '18', selected: null },
+        details: { employmentType: '', contractPeriod: '', workHours: '', overtimeHours: '', fixedOvertimeAllowance: '', bonus: '', companyHousing: false, housingDeduction: '', transportAllowanceActual: '', effectiveDate: '', contact: '' },
+        scenarios: [], favorite: false,
+        createdAt: t('2026-12-05T02:00:00.000Z'), updatedAt: t('2026-12-05T02:00:00.000Z'), sharedAt: null, snapshot: null
       }
     ];
 
@@ -114,7 +132,7 @@
       createdAt: t('2026-12-04T03:00:00.000Z'), updatedAt: t('2026-12-04T03:00:00.000Z')
     }];
 
-    return { offers: offers, templates: templates, compare: [], seededV: SEED_V };
+    return { offers: offers.concat(hiddenOwari), templates: templates, compare: [], seededV: SEED_V };
   }
 
   // Demo reset only ever replaces demo-* entries. Offers and templates the

@@ -176,7 +176,9 @@ const db = require('../assets/js/store.js'); // fresh require anyway (same insta
 mem.clear();
 const S2 = require('../assets/js/store.js');
 const seeded = SEED.seed(S2, false);
-ok(seeded === true && S2.raw().offers.length === 5, 'demo seeds 5 offers');
+ok(seeded === true && S2.raw().offers.length === 6, 'demo seeds 5 own-org offers + 1 hidden other-org offer');
+ok(S2.listOffers({}).length === 5, 'active org sees only its own 5 offers (org isolation)');
+ok(S2.getOffer('demo-owari-1') === null, 'other organization record is invisible to reads');
 ok(SEED.seed(S2, false) === false, 'seeding is idempotent');
 ok(S2.raw().templates.length === 1, 'demo template seeded');
 
@@ -187,11 +189,47 @@ S2.updateOfferDeep(o1.id, o => { o.inputs.base = '200000'; });
 ok(S2.getOffer(o1.id).inputs.base === '200000', 'deep update persists');
 
 // persistence across "reload"
-const json = mem.get('mirai.db.v4');
+const json = mem.get('mirai.emp.db.v5');
 ok(json && json.includes('Test Offer'), 'localStorage contains the offer');
 delete require.cache[require.resolve('../assets/js/store.js')];
 const S3 = require('../assets/js/store.js');
 ok(S3.getOffer(o1.id) !== null, 'data survives module reload (persisted)');
+// ---------- worker platform: store, calc glue, snapshot format ----------
+const WS = require('../assets/js/wstore.js');
+const WC = require('../assets/js/wcalc.js');
+const SNAP = require('../assets/js/snap.js');
+{
+
+  localStorage.clear();
+  const w = WS.createOffer({ name: 'Mine', inputs: { base: '185000', overtime: '28000', taxesW: '12000', insuranceW: '29000', taxesN: '10500', insuranceN: '25900', housing: '42000', utilities: '9500', transport: '8000' } });
+  WS.updateOfferDeep(w.id, d => { d.expenses.food = '35000'; });
+  const pe = WC.personalExpenses(WS.getOffer(w.id));
+  ok(pe.personalSum === 35000, 'personal expenses count non-overlapping only');
+  WS.updateOfferDeep(w.id, d => { d.expenses.housing = { amount: '44000', employerProvided: true }; d.expenses.remittance = '30000'; });
+  const pe2 = WC.personalExpenses(WS.getOffer(w.id));
+  ok(pe2.excludedSum === 42000, 'employer-provided housing excluded from personal sum (¥42,000 offer, not the edited ¥44,000)');
+  ok(pe2.personalSum === 35000 + 30000, 'no double counting of employer-covered housing');
+  const is = WC.incomeSummary(WS.getOffer(w.id), {});
+  ok(is.remainingN === 89100 - 65000, 'worker income after expenses matches engine math');
+  ok(is.saveMonthly === is.remainingN, 'savings never subtracts remittance twice');
+  const gs = WC.goalsSummary(WS.getOffer(w.id), { monthlySave: '20000', relocationCost: '480000' });
+  const reloc = gs.goals.find(g => g.id === 'relocation');
+  ok(reloc && reloc.months === Math.ceil(480000 / is.saveMonthly), 'relocation months = ceil(cost / monthly savings)');
+  // snapshot import keeps original; worker edits live in a separate copy
+  const snap = SNAP.buildOfferSnapshot({ name: 'A', company: 'X Co', job: 'Op', location: 'L', status: 'ready', inputs: w.inputs, details: {}, improvement: { selected: { salary: 3000, housing: 0, transport: 0 }, housing: { mode: 'reimb' }, transport: { mode: 'reimb' }, oncostPct: '15', marginalPct: '18', budget: '25000', workers: '9', replacementCost: '900000', scenarios: [{ id: 'x' }] } }, null);
+  ok(!('budget' in snap.offer) && !('oncostPct' in snap.offer) && !('workers' in snap.offer) && !('scenarios' in snap.offer), 'snapshot never carries employer-private fields');
+  ok(snap.offer.selected.salary === 3000, 'worker-facing improvement amounts are included');
+  const parsed = SNAP.parseSnapshot(JSON.stringify(snap));
+  ok(parsed.ok, 'snapshot round-trips');
+  const imp = WS.importSnapshot(snap);
+  ok(imp.ok && imp.offer.original.inputs.base === '185000', 'imported offer keeps immutable original');
+  WS.updateOfferDeep(imp.offer.id, d => { d.inputs.base = '90000'; });
+  ok(WS.getOffer(imp.offer.id).inputs.base === '90000', 'worker copy editable');
+  WS.revertToOriginal(imp.offer.id);
+  ok(WS.getOffer(imp.offer.id).inputs.base === '185000', 'revert restores untouched employer original');
+  ok(WS.getOffer(imp.offer.id).original.inputs.base === '185000', 'original itself never mutated by edits or reverts');
+}
+
 // legacy v3 databases migrate forward instead of vanishing
 (function () {
   mem.clear();
@@ -204,12 +242,12 @@ ok(S3.getOffer(o1.id) !== null, 'data survives module reload (persisted)');
   ok(S4.getOffer('old-1').status === 'draft', 'migration preserves status');
   // malformed stored data is sanitized instead of crashing
   mem.clear();
-  mem.set('mirai.db.v4', '{broken json');
+  mem.set('mirai.emp.db.v5', '{broken json');
   delete require.cache[require.resolve('../assets/js/store.js')];
   const S5 = require('../assets/js/store.js');
   ok(Array.isArray(S5.listOffers({})), 'malformed db falls back to empty');
   mem.clear();
-  mem.set('mirai.db.v4', JSON.stringify({ offers: [null, { id: 7 }, { id: 'fine', name: 5, status: 'weird' }] }));
+  mem.set('mirai.emp.db.v5', JSON.stringify({ offers: [null, { id: 7 }, { id: 'fine', name: 5, status: 'weird' }] }));
   delete require.cache[require.resolve('../assets/js/store.js')];
   const S6 = require('../assets/js/store.js');
   ok(S6.listOffers({}).length === 1 && S6.getOffer('fine').status === 'draft', 'sanitizer drops corrupt entries and normalizes');
@@ -238,7 +276,7 @@ ok(S3.getCompare().length === 3, 'compare selection capped at 3');
 
 // stats only from real data
 const st = S3.stats();
-ok(st.total === S3.raw().offers.length, 'total matches store');
+ok(st.total === S3.listOffers({}).length, 'total matches org-scoped store list');
 ok(typeof st.coveredPositions === 'number', 'covered positions computed');
 
 // templates

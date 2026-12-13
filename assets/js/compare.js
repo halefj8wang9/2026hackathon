@@ -12,6 +12,7 @@
     var sel = MiraiStore.getCompare().map(function (id) { return MiraiStore.getOffer(id); }).filter(Boolean);
 
     var h = '<div class="page-head"><h2>' + U.esc(U.t('x.title')) + '</h2></div>' +
+      '<p class="muted small">' + U.esc(U.tp('x.internalNote', { org: MiraiStore.activeOrg() })) + '</p>' +
       '<p class="muted small">' + U.esc(U.t('x.sub')) + '</p>';
 
     h += '<p class="panel-title" style="margin-top:16px">' + U.esc(U.t('x.pick')) + '</p><div class="xpick">';

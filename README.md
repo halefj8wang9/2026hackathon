@@ -1,9 +1,9 @@
 ﻿# MIRAI — offer design for foreign-worker hiring
 
-**Understand, improve, and share employment offers.** Mirai helps employers in
-Japan see what a foreign worker actually keeps from a compensation offer,
-improve it within a real budget, and share a plain-language summary with the
-worker in Japanese, English or Indonesian.
+**A two-sided compensation decision platform.** Mirai for Employers designs
+better offers within a real budget and shares them clearly. Mirai for Workers
+lets workers independently check, compare and plan around the offers they
+receive - in Japanese, English or Indonesian.
 
 Static, zero-dependency, no build step. All data stays in `localStorage`.
 
@@ -23,11 +23,16 @@ Step 3 and on the worker page.
 
 ## Pages
 
-- `index.html` — landing page: value proposition, interactive live preview
-  (move the budget, pick a strategy, watch real numbers), workflow, FAQ,
-  case-sourced context stats. Employers → **Get started** / **Try the demo**.
-- `pages/worker.html` — the worker-facing entry page (separate from the
-  employer app): what the summary shows, language switch, sample offer.
+- `index.html` — two-sided landing: interactive live preview (move the
+  budget, watch real numbers), workflow, FAQ, plus balanced entry buttons
+  **Mirai for Employers** and **Mirai for Workers**.
+- `pages/worker.html` — standalone worker entry page (what the summary shows,
+  language switch, sample offer).
+- `pages/w/` — **Mirai for Workers app** (11 pages, own shell + storage):
+  dashboard, my offers (manual entry + snapshot import), offer income
+  simulator, criteria-based comparison, living-cost profiles, savings &
+  remittance planner, priorities, question builder, compensation request
+  builder, searchable glossary, settings.
 - `pages/share.html?id=` — mobile-first worker view of one offer: company/
   job/location, base vs estimated overtime, full financial breakdown, income
   after listed expenses in both overtime scenarios, language switch, copy and
@@ -122,8 +127,27 @@ Hosted on GitHub Pages: https://halefj8wang9.github.io/2026hackathon/
       landing.js dashboard.js offers.js app.js compare.js templates.js share.js   page controllers
     tests/                    unit, e2e and visual-QA suites
 
+## Data boundaries and interop
+
+- **Organization scoping (employer side):** every offer, template and report
+  carries an `orgId`. All employer pages read and write only the active
+  organization; comparison is internal by construction. A hidden second
+  organization exists in the demo data solely to prove the isolation.
+- **Namespaces:** employers use `mirai.emp.db.v5`, workers use
+  `mirai.worker.db.v1`. Files only cross sides when explicitly exported.
+- **Offer snapshots:** `mirai-offer-snapshot v1` is a whitelist format -
+  budgets, on-cost estimates, marginal rates, workforce sizes and scenario
+  internals are stripped before a file ever leaves the employer side.
+- **Worker requests:** compensation requests and question sheets travel as
+  JSON / A4 files the worker explicitly exports. Employers review them
+  without mutating any offer.
+
 ## Privacy and scope
 
 No accounts, no network calls, no invented tax rates, no AI. Landing-page
 statistics cite the NextGen Hackacase 2026 Case 01 simulated dataset and are
 labelled as illustrative context.
+
+**Browser-side separation is logical, not production-grade authorization.**
+A hosted product must enforce these boundaries server-side. Mirai says so in
+the app and here.
