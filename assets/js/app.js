@@ -207,7 +207,7 @@
 
   function renderStep1() {
     var d = doc();
-    var h = '<div class="grid-2"><div>';
+    var h = templateStartStrip() + '<div class="grid-2"><div>';
     h += '<h2 style="margin-bottom:14px">' + U.esc(U.t('s1.title')) + '</h2><p class="muted small" style="margin-bottom:18px">' + U.esc(U.t('s1.sub')) + '</p>';
 
     h += '<fieldset class="fgroup"><legend>' + U.esc(U.t('s1.group.meta')) + '</legend>';
@@ -288,8 +288,40 @@
     U.moneyifyAll(document.getElementById('stepArea'));
     wireInputs('stepArea');
     document.getElementById('btnExample').addEventListener('click', loadExample);
+    document.querySelectorAll('[data-tplstart]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var blankId = doc().id;
+        var created = MiraiStore.offerFromTemplate(b.getAttribute('data-tplstart'));
+        if (created) {
+          MiraiStore.removeOffer(blankId); // retire the empty draft so it never pollutes the list
+          location.href = 'app.html?id=' + encodeURIComponent(created.id);
+        }
+      });
+    });
     document.getElementById('btnClear').addEventListener('click', clearInputs);
     renderRes1();
+  }
+
+  // Only shown on a brand-new, still-empty offer: pick a template as the starting
+  // point instead of typing everything. Using one retires this blank draft.
+  function isEmptyOffer(d) {
+    if (!d || kind !== 'offer') return false;
+    if (d.name || d.company || d.job || d.location) return false;
+    var blank = true;
+    Object.keys(d.inputs || {}).forEach(function (k) { if (String(d.inputs[k]).trim() !== '') blank = false; });
+    return blank;
+  }
+  function templateStartStrip() {
+    var d = doc();
+    if (!isEmptyOffer(d)) return '';
+    var tpls = MiraiStore.listTemplates();
+    if (!tpls.length) return '';
+    var h = '<div class="panel tpl-strip"><p class="panel-title" data-i18n="tpl.startFrom"></p><p class="muted small" data-i18n="tpl.startSub"></p><div class="xpick">';
+    tpls.forEach(function (t2) {
+      h += '<button type="button" class="xpick-chip" data-tplstart="' + U.esc(t2.id) + '">' + U.esc(t2.name) + '</button>';
+    });
+    h += '</div></div>';
+    return h;
   }
 
   function loadExample() {

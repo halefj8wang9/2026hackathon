@@ -36,6 +36,7 @@
           '</div>' +
         '</div>' +
       '</aside>' +
+      '<div class="shell-backdrop" id="shellBackdrop" aria-hidden="true"></div>' +
       '<div class="main-col">' +
         '<header class="topbar">' +
           '<button type="button" class="btn btn-ghost btn-sm topbar-menu" id="btnMenu" aria-label="Menu">' + U.icon('menu') + '</button>' +
@@ -65,9 +66,22 @@
         renderPage && renderPage();
       });
     });
-    document.getElementById('btnMenu').addEventListener('click', function () {
-      shell.classList.toggle('nav-open');
-    });
+    (function () {
+      var menuBtn = document.getElementById('btnMenu');
+      var backdrop = document.getElementById('shellBackdrop');
+      function setOpen(on) {
+        shell.classList.toggle('nav-open', on);
+        menuBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+      }
+      menuBtn.setAttribute('aria-expanded', 'false');
+      menuBtn.addEventListener('click', function () { setOpen(!shell.classList.contains('nav-open')); });
+      if (backdrop) backdrop.addEventListener('click', function () { setOpen(false); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+      // close after navigating via a sidebar link on mobile
+      shell.querySelectorAll('.snav-link').forEach(function (a) {
+        a.addEventListener('click', function () { setOpen(false); });
+      });
+    })();
 
     // organization switcher (only shown when more than one organization exists locally)
     (function () {

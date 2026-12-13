@@ -10,7 +10,8 @@
     var p = shellHolder.page;
     var tpls = MiraiStore.listTemplates();
 
-    var h = '<div class="page-head"><h2>' + U.esc(U.t('tpl.title')) + '</h2></div>' +
+    var h = '<div class="page-head"><h2>' + U.esc(U.t('tpl.title')) + '</h2>' +
+      '<button type="button" class="btn btn-primary" id="btnNewTpl">' + U.icon('plus') + ' ' + U.esc(U.t('tpl.new')) + '</button></div>' +
       '<p class="muted small">' + U.esc(U.t('tpl.sub')) + '</p>';
 
     h += '<div class="panel" style="margin-top:16px">';
@@ -28,6 +29,13 @@
     });
     h += '</div>';
     p.innerHTML = h;
+
+    var bnt = document.getElementById('btnNewTpl');
+    if (bnt) bnt.addEventListener('click', function () {
+      var blank = { name: '', company: '', job: '', location: '', orgId: MiraiStore.activeOrg(), inputs: MiraiStore.emptyInputs(), improvement: MiraiStore.emptyImprovement() };
+      var t2 = MiraiStore.createTemplate(blank, '');
+      location.href = 'app.html?tpl=' + encodeURIComponent(t2.id);
+    });
 
     p.querySelectorAll('[data-rename]').forEach(function (b) {
       b.addEventListener('click', function () { renameDialog(b.getAttribute('data-rename')); });

@@ -599,6 +599,9 @@ const I18N = {
 
     'tpl.title': 'Templates', 'tpl.sub': 'Reusable offer starting points. Create them from your own offers — values are yours, not industry standards.',
     'tpl.use': 'New offer from template', 'tpl.rename': 'Rename', 'tpl.edit': 'Edit in simulator',
+    'tpl.new': 'New template',
+    'tpl.startFrom': 'Start from a template',
+    'tpl.startSub': 'Skip the typing - load a saved template into this blank offer.',
     'tpl.empty': 'No templates yet. Open any offer and choose “Save as template”.',
     'tpl.updatedAt': 'Updated {date}',
 
@@ -1182,6 +1185,9 @@ const I18N = {
 
     'tpl.title': 'テンプレート', 'tpl.sub': '再利用できるオファーの出発点。自分のオファーから作成します — 業界標準の給与は使いません。',
     'tpl.use': 'テンプレートから新規作成', 'tpl.rename': '名前を変更', 'tpl.edit': 'シミュレーターで編集',
+    'tpl.new': '新規テンプレート',
+    'tpl.startFrom': 'テンプレートから作成',
+    'tpl.startSub': '入力の手間を省きます — 保存済みテンプレートをこの空のオファーに読み込みます。',
     'tpl.empty': 'テンプレートがまだありません。オファーを開き「テンプレートとして保存」を選んでください。',
     'tpl.updatedAt': '更新日 {date}',
 
@@ -1764,6 +1770,9 @@ const I18N = {
 
     'tpl.title': 'Templat', 'tpl.sub': 'Titik awal tawaran yang bisa dipakai ulang. Dibuat dari tawaran Anda sendiri — bukan standar industri.',
     'tpl.use': 'Tawaran baru dari templat', 'tpl.rename': 'Ganti nama', 'tpl.edit': 'Ubah di simulator',
+    'tpl.new': 'Template baru',
+    'tpl.startFrom': 'Mulai dari template',
+    'tpl.startSub': 'Hemat waktu mengetik - muat template tersimpan ke penawaran kosong ini.',
     'tpl.empty': 'Belum ada templat. Buka tawaran dan pilih “Simpan sebagai templat”.',
     'tpl.updatedAt': 'Diubah {date}',
 
