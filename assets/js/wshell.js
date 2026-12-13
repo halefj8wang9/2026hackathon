@@ -12,6 +12,7 @@
     { key: 'priorities', href: 'priorities.html', icon: 'globe', label: 'wn.priorities' },
     { key: 'questions', href: 'questions.html', icon: 'edit', label: 'wn.questions' },
     { key: 'requests', href: 'request.html', icon: 'share', label: 'wn.requests' },
+    { key: 'protect', href: 'protect.html', icon: 'check', label: 'wn.protect' },
     { key: 'resources', href: 'resources.html', icon: 'doc', label: 'wn.resources' },
     { key: 'settings', href: 'settings.html', icon: 'building', label: 'wn.settings' }
   ];

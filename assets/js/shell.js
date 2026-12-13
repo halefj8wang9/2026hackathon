@@ -8,7 +8,8 @@
     { key: 'overview', href: 'dashboard.html', icon: 'overview', label: 'nav.overview' },
     { key: 'offers', href: 'offers.html', icon: 'offers', label: 'nav.offers' },
     { key: 'compare', href: 'compare.html', icon: 'compare', label: 'nav.compare' },
-    { key: 'templates', href: 'templates.html', icon: 'templates', label: 'nav.templates' }
+    { key: 'templates', href: 'templates.html', icon: 'templates', label: 'nav.templates' },
+    { key: 'insights', href: 'insights.html', icon: 'check', label: 'nav.insights' }
   ];
 
   function mount(active, renderPage) {
@@ -81,6 +82,7 @@
     })();
 
     renderPage && renderPage();
+    if (!MiraiStore.storageOk()) { MiraiUI.toast(MiraiUI.t('c.storageFailed'), 'bad'); }
     return {
       setTitle: function (html) { document.getElementById('pageTitle').innerHTML = html; },
       page: document.getElementById('page')

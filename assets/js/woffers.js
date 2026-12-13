@@ -53,6 +53,7 @@
         if (!parsed.ok) { U.toast(U.t('wo.importBad'), 'bad'); return; }
         var res = S.importSnapshot(parsed.snapshot);
         if (!res.ok) { U.toast(U.t('wo.importBad'), 'bad'); return; }
+        if (res.duplicate) { U.toast(U.t('wo.importDup'), 'bad'); return; }
         U.toast(U.t('wo.imported'));
         render();
       };

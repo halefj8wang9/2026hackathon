@@ -1,9 +1,10 @@
 ﻿# MIRAI — offer design for foreign-worker hiring
 
-**A two-sided compensation decision platform.** Mirai for Employers designs
-better offers within a real budget and shares them clearly. Mirai for Workers
-lets workers independently check, compare and plan around the offers they
-receive - in Japanese, English or Indonesian.
+**A two-sided compensation platform with a privacy-first pulse.** Mirai for
+Employers designs better offers, shares them clearly, and reads anonymous
+monthly workplace check-ins (Mirai Insights). Mirai for Workers checks offers,
+plans savings and remittances, and compares payslips against the offer (Mirai
+Protect) - in Japanese, English or Indonesian.
 
 Static, zero-dependency, no build step. All data stays in `localStorage`.
 
@@ -126,6 +127,19 @@ Hosted on GitHub Pages: https://halefj8wang9.github.io/2026hackathon/
       ui.js / shell.js        formatting, icons, toasts, dialogs; sidebar shell for employer pages
       landing.js dashboard.js offers.js app.js compare.js templates.js share.js   page controllers
     tests/                    unit, e2e and visual-QA suites
+
+## Mirai Insights and Mirai Protect
+
+- **Mirai Insights** (`pages/insights.html`): monthly anonymous workplace
+  check-ins. Responses are stored as bare counts per choice - **no individual
+  records exist anywhere in the application**. Results are hidden entirely
+  until at least 5 respondents have answered (Mirai's small-group rule).
+  Follow-up blocks compare consecutive rounds so a fix (e.g. a translated rent
+  breakdown) can be evaluated. Respondent view: `pages/ianswer.html`.
+- **Mirai Protect** (`pages/w/protect.html`): workers enter their payslip and
+  Mirai flags differences beyond ±¥500 against the offer. Flags turn into
+  respectful, payroll-ready questions in the worker's language; checks are
+  saved locally as history. Nothing is uploaded.
 
 ## Data boundaries and interop
 

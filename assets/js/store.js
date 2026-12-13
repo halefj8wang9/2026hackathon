@@ -34,6 +34,7 @@
       if (!o.improvement || typeof o.improvement !== 'object') o.improvement = emptyImprovement();
       o.details = Object.assign(emptyDetails(), typeof o.details === 'object' ? o.details : {});
       o.scenarios = Array.isArray(o.scenarios) ? o.scenarios.filter(function (sc) { return sc && typeof sc === 'object' && typeof sc.id === 'string'; }) : [];
+      o.versions = Array.isArray(o.versions) ? o.versions.slice(0, 20) : (o.snapshot ? [{ v: 1, capturedAt: o.snapshot.capturedAt, inputs: JSON.parse(JSON.stringify(o.snapshot.inputs || {})), selected: JSON.parse(JSON.stringify(o.snapshot.selected || null)) }] : []);
       o.orgId = typeof o.orgId === 'string' && o.orgId ? o.orgId : DEFAULT_ORG;
       o.favorite = !!o.favorite;
       return o;
@@ -98,7 +99,12 @@
     return blankDb();
   }
   var db = loadRaw();
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} }
+  var storageFailed = false;
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(db)); storageFailed = false; }
+    catch (e) { storageFailed = true; } // explicit, surfaced by the shell - never silent
+  }
+  function storageOk() { return !storageFailed; }
   function uid(prefix) { return (prefix || 'o') + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
   function now() { return new Date().toISOString(); }
 
@@ -108,7 +114,7 @@
   // Order-independent by design: sanitizeDb runs during module init, before
   // later module-level vars are assigned. Keep this check literal.
   function optsStatus(o) {
-    if (o.status !== 'draft' && o.status !== 'ready' && o.status !== 'shared' && o.status !== 'archived') o.status = 'draft';
+    if (['draft', 'ready', 'approved', 'shared', 'archived'].indexOf(o.status) < 0) o.status = 'draft';
   }
   function emptyImprovement() {
     return {
@@ -157,7 +163,7 @@
   function updateOffer(id, patch) {
     var o = getOffer(id);
     if (!o) return null;
-    delete patch.id; delete patch.createdAt; delete patch.snapshot;
+    delete patch.id; delete patch.createdAt; delete patch.snapshot; delete patch.orgId; // ownership never transfers via updates
     Object.assign(o, patch);
     o.updatedAt = now();
     save();
@@ -187,6 +193,7 @@
     return copy;
   }
   function removeOffer(id) {
+    if (!getOffer(id)) return false; // org boundary: never delete another organization's record
     var i = db.offers.findIndex(function (o) { return o.id === id; });
     if (i >= 0) { db.offers.splice(i, 1); db.compare = db.compare.filter(function (c) { return c !== id; }); save(); return true; }
     return false;
@@ -208,7 +215,11 @@
       status: o.status
     };
     o.sharedAt = o.snapshot.capturedAt;
-    if (o.status === 'ready') o.status = 'shared';
+    if (!Array.isArray(o.versions)) o.versions = [];
+    o.versions.unshift({ v: o.versions.length + 1, capturedAt: o.sharedAt,
+      inputs: JSON.parse(JSON.stringify(o.inputs)), selected: o.improvement && o.improvement.selected ? JSON.parse(JSON.stringify(o.improvement.selected)) : null });
+    if (o.versions.length > 20) o.versions = o.versions.slice(0, 20);
+    if (o.status === 'ready' || o.status === 'approved') o.status = 'shared';
     o.updatedAt = now();
     save();
     return o.snapshot;
@@ -362,7 +373,9 @@
 
   // ---------- backup: JSON export / validated import ----------
   function exportData() {
-    return JSON.stringify({ app: 'mirai', schemaV: EXPORT_VERSION, exportedAt: now(), offers: db.offers, templates: db.templates }, null, 2);
+    return JSON.stringify({ app: 'mirai', schemaV: EXPORT_VERSION, exportedAt: now(), orgId: activeOrg(),
+      offers: db.offers.filter(function (o) { return (o.orgId || DEFAULT_ORG) === activeOrg(); }),
+      templates: db.templates.filter(function (t) { return (t.orgId || DEFAULT_ORG) === activeOrg(); }) }, null, 2);
   }
   function importData(text) {
     var d;
@@ -371,14 +384,19 @@
     var clean = sanitizeDb({ offers: d.offers, templates: Array.isArray(d.templates) ? d.templates : [] });
     var added = 0;
     clean.offers.forEach(function (o) {
-      // never collide with existing ids; imported offers arrive as fresh drafts
+      // never collide with existing ids; imported offers arrive as fresh drafts in the ACTIVE org
       if (getOffer(o.id)) o.id = uid('o');
+      o.orgId = activeOrg();
+      var dupEmp = db.offers.find(function (x) { return x !== o && x.name === o.name && x.company === o.company && x.job === o.job && String(x.inputs && x.inputs.base) === String(o.inputs && o.inputs.base); });
+      if (dupEmp) { o.id = uid('o'); o.name = (o.name || o.job || 'Offer') + ' (imported)'; }
       o.status = o.status === 'archived' ? 'archived' : 'draft';
       o.snapshot = null; o.sharedAt = null;
       db.offers.unshift(o); added++;
     });
     clean.templates.forEach(function (t) {
-      if (!Array.isArray(db.templates) || !db.templates.find(function (x) { return x.id === t.id; })) db.templates.push(t);
+      if (!t) return;
+      t.orgId = activeOrg();
+      if (!Array.isArray(db.templates) || !getTemplate(t.id)) db.templates.push(t);
     });
     save();
     return { ok: true, added: added };
@@ -404,7 +422,11 @@
     return t;
   }
   function listTemplates() { return db.templates.filter(function (t) { return (t.orgId || DEFAULT_ORG) === activeOrg(); }); }
-  function getTemplate(id) { return db.templates.find(function (t) { return t.id === id; }) || null; }
+  function getTemplate(id) {
+    var t = db.templates.find(function (x) { return x.id === id; }) || null;
+    if (t && (t.orgId || DEFAULT_ORG) !== activeOrg()) return null;
+    return t;
+  }
   function updateTemplate(id, patch) {
     var t = getTemplate(id);
     if (!t) return null;
@@ -419,6 +441,7 @@
     return t;
   }
   function removeTemplate(id) {
+    if (!getTemplate(id)) return false;
     var i = db.templates.findIndex(function (t) { return t.id === id; });
     if (i >= 0) { db.templates.splice(i, 1); save(); return true; }
     return false;
@@ -450,6 +473,7 @@
   return {
     save: save, raw: raw, resetAll: resetAll,
     activeOrg: activeOrg, setActiveOrg: setActiveOrg, orgs: orgs, DEFAULT_ORG: DEFAULT_ORG,
+    storageOk: storageOk,
     emptyInputs: emptyInputs, emptyImprovement: emptyImprovement,
     createOffer: createOffer, getOffer: getOffer, updateOffer: updateOffer,
     updateOfferDeep: updateOfferDeep, duplicateOffer: duplicateOffer, removeOffer: removeOffer,

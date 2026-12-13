@@ -16,7 +16,9 @@
     if (raw == null) return { value: 0, provided: false, invalid: false };
     var s = String(raw).replace(/[,¥%\s]/g, '').trim();
     if (s === '') return { value: 0, provided: false, invalid: false };
-    var n = parseFloat(s);
+    // Strict well-formed-number check - no permissive prefix parsing.
+    if (!/^\d+(\.\d+)?$/.test(s)) return { value: 0, provided: false, invalid: true };
+    var n = Number(s);
     if (!isFinite(n) || n < 0) return { value: 0, provided: false, invalid: true };
     return { value: n, provided: true, invalid: false };
   }
@@ -152,7 +154,8 @@
 
     function propSc(withOT) {
       var baseSc = scenario(o, withOT);
-      var gross = baseSc.gross + arr.salary;
+      var allowanceGross = (hOut.mode === 'allow' ? arr.housing : 0) + (tOut.mode === 'allow' ? arr.transport : 0);
+      var gross = baseSc.gross + arr.salary + allowanceGross;
       var deductions = baseSc.deductions + raiseTax + worker.supportTax;
       return { withOT: !!withOT, gross: gross, deductions: deductions, dedNote: baseSc.dedNote,
         remaining: baseSc.remaining + worker.perMonth };
@@ -206,7 +209,8 @@
     }
 
     var total = (capS / step + 1) * (capH / step + 1) * (capT / step + 1);
-    if (total > 400000) step = Math.ceil(Math.pow(total, 1 / 3) / 1000) * step || step;
+    var approximate = false;
+    if (total > 400000) { var bumped = Math.ceil(Math.pow(total, 1 / 3) / 1000) * step || step; if (bumped > step) { approximate = true; step = bumped; } }
 
     function scan(pred) {
       var best = null;
@@ -284,7 +288,7 @@
 
     return { options: options, rankable: rankable, rate: mr, rateSource: m.source,
       dedMissing: dedMissing, oncostMissing: oncostMissing, marginalMissing: marginalMissing,
-      benchmark: benchmarkOp, levers: capInfo, step: step, precision: precision };
+      benchmark: benchmarkOp, levers: capInfo, step: step, precision: precision, approximate: approximate, remainingBudgetHint: null };
   }
 
   // ---------- compensation frontier ----------

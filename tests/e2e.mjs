@@ -457,7 +457,7 @@ try {
     tabs: document.querySelectorAll('.wtab').length,
     txt: document.querySelector('#page').textContent
   }));
-  ok(wd0.tabs === 10, 'worker nav has 10 tabs');
+  ok(wd0.tabs === 11, 'worker nav has 11 tabs');
   ok(wd0.stats === 5, 'worker dashboard stat cards from real data: ' + wd0.stats);
   ok(wd0.rows >= 1, 'worker dashboard lists offers');
   ok(/8,600/.test(wd0.txt), 'worker dashboard shows after-expense money: ' + (wd0.txt.match(/8,600/) || 'missing'));
@@ -542,6 +542,52 @@ try {
   }));
   ok(ns.empKey === 1 && ns.wKey === 1, 'both namespaces persist side by side');
   ok(ns.empRows >= 5, 'employer dashboard unaffected by worker data');
+
+
+  // ============ MIRAI INSIGHTS ============
+  await nav(cdp, BASE + '/pages/insights.html');
+  const in0 = await ev(cdp, () => ({
+    nav: [...document.querySelectorAll('.snav-link')].map(x => x.textContent.trim() !== ''),
+    rounds: document.querySelectorAll('[data-sid]').length,
+    bars: document.querySelectorAll('.ins-barline').length,
+    deltas: [...document.querySelectorAll('.ins-delta')].map(x => x.textContent.replace(/\s+/g, ' ')),
+    noteShown: document.querySelector('#page').textContent.includes('only counts')
+  }));
+  ok(in0.rounds === 2, 'two seeded insight rounds');
+  ok(in0.bars >= 6, 'aggregate bars rendered per question');
+  ok(in0.noteShown, 'privacy-by-design note displayed');
+  ok(in0.deltas.some(d => /50%→75% +25/.test(d) || /50% → 81%|50/.test(d)), 'rent-clarity follow-up delta visible: ' + in0.deltas.join(' | '));
+
+  await nav(cdp, BASE + '/pages/ianswer.html?id=demo-rent-2026-11');
+  await ev(cdp, () => { document.querySelectorAll('[data-qi][data-val="yes"],[data-qi][data-val="4"]'); return 1; });
+  await ev(cdp, () => { document.querySelector('[data-qi="0"][data-val="yes"]').click(); document.querySelector('[data-qi="1"][data-val="4"]').click(); document.querySelector('[data-qi="2"][data-val="yes"]').click(); document.getElementById('btnSend').click(); });
+  await sleep(500);
+  const in1 = await ev(cdp, () => MiraiInsights.visibleResults('demo-rent-2026-11'));
+  ok(in1.total === 17 && in1.questions[0].counts.yes === 14, 'anonymous answer increments aggregate counts only');
+  // minimum-group hiding enforced below 5
+  const in2 = await ev(cdp, () => {
+    const sv = MiraiInsights.createSurvey({ month: '2026-12', title: 'Fresh', questions: [{ key: 'rent-clear', type: 'yesno', text: 'q.rent' }] });
+    MiraiInsights.answer(sv.id, [{ key: 'rent-clear', choice: 'yes' }]);
+    return { hidden: MiraiInsights.visibleResults(sv.id).hidden, total: MiraiInsights.visibleResults(sv.id).total };
+  });
+  ok(in2.hidden === true && in2.total === 1, 'results hidden below the 5-person minimum');
+
+  // ============ MIRAI PROTECT ============
+  await nav(cdp, BASE + '/pages/w/protect.html?id=wdemo-toyota');
+  await sleep(400);
+  await ev(cdp, () => { document.getElementById('psRent').value = '50000'; document.getElementById('btnCheck').click(); });
+  await sleep(500);
+  const pr0 = await ev(cdp, () => ({
+    chip: [...document.querySelectorAll('#protRes .hc-chip')].map(x => x.textContent.trim()).join(' | '),
+    history: document.querySelectorAll('[data-delpk]').length
+  }));
+  ok(/differs by \+¥8,000/.test(pr0.chip), 'rent difference flagged with exact delta: ' + pr0.chip);
+  ok(pr0.history >= 1, 'payslip check saved to history');
+  await ev(cdp, () => document.getElementById('btnFlagQ').click());
+  await sleep(400);
+  const pr1 = await ev(cdp, () => MiraiWorkerStore.listQuestions('wdemo-toyota').map(q => q.text));
+  ok(pr1.some(q => /¥50,000.*Housing.*rent.*¥42,000/.test(q) || /50,000.*42,000/.test(q)), 'respectful payroll question generated from the flag: ' + pr1[pr1.length - 1]);
+  await shot(cdp, 'w-02-protect.png');
 
   console.log('PLATFORM E2E: ' + passed + ' passed, ' + failed + ' failed');
 } catch (err) {

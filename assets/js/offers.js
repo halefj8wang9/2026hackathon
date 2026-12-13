@@ -3,7 +3,7 @@
   'use strict';
   var U = MiraiUI, C = MiraiCalc;
   var state = { q: '', status: 'all', sort: 'updated', loc: 'all', favOnly: false };
-  var STATUSES = ['all', 'draft', 'ready', 'shared', 'archived'];
+  var STATUSES = ['all', 'draft', 'ready', 'approved', 'shared', 'archived'];
 
   // Compact per-offer summary figures computed from real saved data.
   function figures(o) {
@@ -48,6 +48,10 @@
       '<select id="lloc" title="' + U.esc(U.t('list.locFilter')) + '">' + locOptions() + '</select>' +
       '<button type="button" class="chipbtn' + (state.favOnly ? ' active' : '') + '" id="lFav" title="' + U.esc(U.t('list.favs')) + '">' + U.esc(U.t('list.favs')) + '</button>' +
       '<button type="button" class="btn btn-sm" id="btnImportReq" title="' + U.esc(U.t('list.importReq')) + '">' + U.icon('doc') + ' ' + U.esc(U.t('list.importReq')) + '</button>' +
+      '<div class="csv-tools"><button type="button" class="btn btn-sm" id="btnCsvTpl" title="' + U.esc(U.t('csv.tpl')) + '">' + U.icon('doc') + '</button>' +
+      '<button type="button" class="btn btn-sm" id="btnCsvImp" title="' + U.esc(U.t('csv.imp')) + '">' + U.esc(U.t('csv.imp')) + '</button>' +
+      '<button type="button" class="btn btn-sm" id="btnCsvExp" title="' + U.esc(U.t('csv.expFiltered')) + '">' + U.esc(U.t('csv.expFiltered')) + '</button>' +
+      '<button type="button" class="btn btn-sm" id="btnCsvAll" title="' + U.esc(U.t('csv.expAll')) + '">' + U.esc(U.t('csv.expAll')) + '</button></div>' +
       '<select id="lsort">' +
         ['updated', 'name', 'workers'].map(function (s) {
           return '<option value="' + s + '"' + (state.sort === s ? ' selected' : '') + '>' + U.esc(U.t('list.sort.' + s)) + '</option>';
@@ -76,6 +80,39 @@
     });
     p.querySelectorAll('[data-act]').forEach(function (b) {
       b.addEventListener('click', function () { act(b.getAttribute('data-act'), b.getAttribute('data-id')); });
+    });
+
+    function download(filename, text) {
+      var blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = filename;
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+    }
+    var tpl = document.getElementById('btnCsvTpl');
+    if (tpl) tpl.addEventListener('click', function () { download('mirai-offers-template.csv', MiraiCSV.template()); });
+    var ex1 = document.getElementById('btnCsvExp');
+    if (ex1) ex1.addEventListener('click', function () {
+      download('mirai-offers.csv', MiraiCSV.buildCSV(offers));
+      U.toast(U.t('csv.exported', { n: offers.length }));
+    });
+    var ex2 = document.getElementById('btnCsvAll');
+    if (ex2) ex2.addEventListener('click', function () {
+      var all2 = MiraiStore.listOffers({});
+      download('mirai-offers-all.csv', MiraiCSV.buildCSV(all2));
+      U.toast(U.tp('csv.exported', { n: all2.length }));
+    });
+    var im = document.getElementById('btnCsvImp');
+    if (im) im.addEventListener('click', function () {
+      var f = document.createElement('input');
+      f.type = 'file'; f.accept = '.csv,text/csv';
+      f.addEventListener('change', function () {
+        var file = f.files && f.files[0]; if (!file) return;
+        var rd = new FileReader();
+        rd.onload = function () { csvPreview(String(rd.result || '')); };
+        rd.readAsText(file, 'UTF-8');
+      });
+      f.click();
     });
 
     var reqFile = document.createElement('input');
@@ -172,6 +209,54 @@
         MiraiStore.removeOffer(id); U.toast(U.t('toast.deleted')); render();
       });
     }
+  }
+
+  function csvPreview(text) {
+    var rows = MiraiCSV.parse(text);
+    if (!rows.length) { U.toast(U.t('csv.noRows'), 'bad'); return; }
+    if (rows[0] && /name|company|job|name|job/i.test((rows[0][0] || '') + (rows[0][1] || ''))) rows.shift(); // header row
+    var analysed = rows.map(function (r) { return MiraiCSV.rowToOffer(r, C); });
+    var validN = analysed.filter(function (a) { return a.errors.length === 0; }).length;
+    var dupN = 0;
+    analysed.forEach(function (a) {
+      var r2 = a.record;
+      var dup = MiraiStore.listOffers({}).find(function (x) { return x.name === r2.name && x.company === r2.company && x.job === r2.job && String(x.inputs && x.inputs.base) === String(r2.inputs.base); });
+      if (dup) { a.dup = true; dupN++; }
+    });
+    var ov = document.createElement('div');
+    ov.className = 'modal-ov';
+    var body = '<div class="modal" role="dialog" aria-modal="true" style="max-width:640px"><p class="panel-title">' + U.esc(U.t('csv.previewTitle')) + '</p>' +
+      '<p class="muted small">' + U.esc(U.tp('csv.previewLine', { total: analysed.length, ok: validN, dup: dupN })) + '</p>' +
+      '<div class="xscroll" style="max-height:280px;overflow-y:auto"><table class="a4-table"><thead><tr><th>#</th><th>' + U.esc(U.t('s1.name')) + '</th><th>' + U.esc(U.t('s1.company')) + '</th><th>' + U.esc(U.t('s1.base')) + '</th><th>' + U.esc(U.t('csv.status')) + '</th></tr></thead><tbody>';
+    analysed.forEach(function (a, i) {
+      var st = a.dup ? '<span class="hc-chip info">' + U.esc(U.t('csv.dupRow')) + '</span>'
+        : a.errors.length ? '<span class="hc-chip critical">' + U.esc(U.t('csv.errRow')) + ' ' + U.esc(a.errors.join(', ')) + '</span>'
+        : '<span class="hc-chip ok">' + U.esc(U.t('csv.okRow')) + '</span>';
+      body += '<tr><td>' + (i + 1) + '</td><td>' + U.esc(a.record.name || '—') + '</td><td>' + U.esc(a.record.company || '—') + '</td><td>' + U.esc(a.record.inputs.base || '—') + '</td><td>' + st + '</td></tr>';
+    });
+    body += '</tbody></table></div>' +
+      '<div class="modal-actions"><button type="button" class="btn btn-ghost" data-x>' + U.esc(U.t('c.cancel')) + '</button>' +
+      (validN > 0 ? '<button type="button" class="btn btn-primary" data-y>' + U.esc(U.tp('csv.commit', { n: validN })) + '</button>' : '') + '</div></div>';
+    ov.innerHTML = body;
+    document.body.appendChild(ov);
+    ov.querySelector('[data-x]').addEventListener('click', function () { ov.remove(); });
+    ov.addEventListener('click', function (e) { if (e.target === ov) ov.remove(); });
+    var by = ov.querySelector('[data-y]');
+    if (by) by.addEventListener('click', function () {
+      var n = 0;
+      analysed.forEach(function (a) {
+        if (a.errors.length) return;
+        var r2 = a.record;
+        MiraiStore.createOffer({
+          name: r2.name, company: r2.company, job: r2.job, location: r2.location,
+          inputs: r2.inputs, improvement: Object.assign(MiraiStore.emptyImprovement(), { workers: String(r2.workers) })
+        });
+        n++;
+      });
+      ov.remove();
+      U.toast(U.tp('csv.imported', { n: n }));
+      render();
+    });
   }
 
   function renderListOnly() { render(); }

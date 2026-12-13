@@ -123,7 +123,11 @@
     h += '<div class="editor-actions" style="margin-bottom:6px">' +
       '<span class="save-ind" id="saveInd"></span>';
     if (kind === 'offer' && d.status === 'draft') h += '<button type="button" class="btn btn-sm" id="btnReady">' + U.esc(U.t('s1.markReady')) + '</button>';
-    if (kind === 'offer' && d.status === 'ready') h += '<button type="button" class="btn btn-sm btn-ghost" id="btnUnready">' + U.esc(U.t('status.draft')) + '</button>';
+    if (kind === 'offer' && d.status === 'ready') {
+      h += '<button type="button" class="btn btn-sm" id="btnApprove">' + U.esc(U.t('s1.approve')) + '</button>';
+      h += '<button type="button" class="btn btn-sm btn-ghost" id="btnUnready">' + U.esc(U.t('status.draft')) + '</button>';
+    }
+    if (kind === 'offer' && d.status === 'approved') h += '<button type="button" class="btn btn-sm btn-ghost" id="btnUnapprove">' + U.esc(U.t('status.draft')) + '</button>';
     h += '<button type="button" class="btn btn-sm" id="btnSaveTpl">' + U.esc(U.t('s1.saveTemplate')) + '</button>';
     h += '</div>';
 
@@ -145,6 +149,10 @@
     if (br) br.addEventListener('click', function () { persist(function (d) { d.status = 'ready'; }); U.toast(U.t('toast.ready')); renderAll(); });
     var bu = document.getElementById('btnUnready');
     if (bu) bu.addEventListener('click', function () { persist(function (d) { d.status = 'draft'; }); renderAll(); });
+    var ba = document.getElementById('btnApprove');
+    if (ba) ba.addEventListener('click', function () { persist(function (d) { d.status = 'approved'; d.approvedAt = new Date().toISOString(); }); U.toast(U.t('toast.approved')); renderAll(); });
+    var bua = document.getElementById('btnUnapprove');
+    if (bua) bua.addEventListener('click', function () { persist(function (d) { d.status = 'draft'; delete d.approvedAt; }); renderAll(); });
     document.getElementById('btnSaveTpl').addEventListener('click', saveTemplateDialog);
   }
 
@@ -1126,7 +1134,7 @@
     h += '</div>';
 
     h += '<p class="hint" style="margin-top:14px">' + U.esc(U.t('s3.localNote')) + '</p>';
-    if (kind === 'offer' && d.snapshot) h += '<p class="hint">' + U.esc(U.tp('s3.lastShared', { date: U.fmtDate(d.sharedAt || d.snapshot.capturedAt, U.getLang()) })) + '</p>';
+    if (kind === 'offer' && d.snapshot) h += '<p class="hint">' + U.esc(U.tp('s3.lastShared', { date: U.fmtDate(d.sharedAt || d.snapshot.capturedAt, U.getLang()) })) + (d.versions && d.versions.length ? ' · ' + U.esc(U.tp('s3.versions', { n: d.versions.length, v: d.versions[0].v })) : '') + '</p>';
     if (kind === 'offer') h += '<p class="hint">' + U.esc(U.t(d.status === 'draft' ? 'status.noteDraft' : d.status === 'shared' ? 'status.noteShared' : 's3.readyNote')) + '</p>';
     h += '</div>';
 

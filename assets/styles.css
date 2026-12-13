@@ -564,3 +564,15 @@ details.adv > div { padding-bottom: 8px; }
 .org-badge { margin-bottom: 10px; }
 .org-name, .org-sel { width: 100%; font-size: 12.5px; font-weight: 700; color: var(--ink-soft); }
 .org-sel { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: #fff; font-family: inherit; }
+
+/* ---- Mirai Insights ---- */
+.ins-q { padding: 9px 0; border-top: 1px dashed var(--line); }
+.ins-q-title { font-weight: 700; font-size: 13.5px; margin-bottom: 6px; display: flex; gap: 8px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+.ins-bars { display: grid; gap: 5px; }
+.ins-barline { display: grid; grid-template-columns: 70px 1fr 90px; gap: 10px; align-items: center; }
+.ins-lbl { font-size: 12px; color: var(--ink-soft); font-weight: 700; }
+.ins-bar > span { background: var(--blue); }
+.ins-pct { font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums; text-align: right; }
+.ins-fix { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; font-size: 13px; }
+.ins-delta { display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 700; }
+@media (max-width: 560px) { .ins-barline { grid-template-columns: 52px 1fr 76px; gap: 6px; } }

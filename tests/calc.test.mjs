@@ -194,6 +194,115 @@ ok(json && json.includes('Test Offer'), 'localStorage contains the offer');
 delete require.cache[require.resolve('../assets/js/store.js')];
 const S3 = require('../assets/js/store.js');
 ok(S3.getOffer(o1.id) !== null, 'data survives module reload (persisted)');
+// ---------- Mirai Insights: aggregation-only + small-group hiding ----------
+{
+  delete require.cache[require.resolve('../assets/js/insights.js')];
+  localStorage.clear();
+  const I = require('../assets/js/insights.js');
+  const sv = I.createSurvey({ month: '2026-11', title: 'T', questions: [{ key: 'rent-clear', type: 'yesno', text: 'q.rent' }, { key: 'housing-ok', type: 'scale', text: 'q.housing' }] });
+  ok(I.visibleResults(sv.id).hidden === true, 'zero responses hidden');
+  I.answer(sv.id, [{ key: 'rent-clear', choice: 'yes' }, { key: 'housing-ok', choice: '4' }]);
+  I.answer(sv.id, [{ key: 'rent-clear', choice: 'no' }, { key: 'housing-ok', choice: '5' }]);
+  ok(I.visibleResults(sv.id).hidden === true, 'below minimum group stays hidden');
+  ok(I.visibleResults(sv.id).total === 2, 'respondent count tracked');
+  const keys = Object.keys(I.raw());
+  ok(JSON.stringify(I.raw().results).indexOf('user') < 0 && JSON.stringify(I.raw().results).indexOf('id-') < 0, 'no identity fields anywhere in the results store');
+  for (let n = 0; n < 3; n++) I.answer(sv.id, [{ key: 'rent-clear', choice: 'yes' }, { key: 'housing-ok', choice: '4' }]);
+  const vis = I.visibleResults(sv.id);
+  ok(vis.hidden === false && vis.total === 5, 'results unlock exactly at the minimum group size');
+  const rent = vis.questions.find(q => q.key === 'rent-clear');
+  ok(rent.counts.yes === 4 && rent.counts.no === 1, 'aggregate counts correct');
+  I.answer(sv.id, [{ key: 'rent-clear', choice: 'maybe' }]);
+  ok(I.visibleResults(sv.id).questions.find(q => q.key === 'rent-clear').counts.yes === 4, 'invalid choices rejected');
+  // scenario persistence through storage round-trip
+  delete require.cache[require.resolve('../assets/js/insights.js')];
+  const I2 = require('../assets/js/insights.js');
+  ok(I2.visibleResults(sv.id).total === 5, 'counts survive reload');
+}
+
+// ---------- strict numeric parsing ----------
+ok(C.parseField('12ab').invalid === true, 'malformed "12ab" rejected');
+ok(C.parseField('1e3').invalid === true, 'exponent notation "1e3" rejected');
+ok(C.parseField('12.34.5').invalid === true, 'double decimal rejected');
+ok(C.parseField('abc').invalid === true, 'non-numeric rejected');
+ok(C.parseField('-50').invalid === true, 'negative rejected');
+ok(C.parseField('12,000').provided && C.parseField('12,000').value === 12000, 'thousands separators still accepted');
+ok(C.parseField('18.5').provided && C.parseField('18.5').value === 18.5, 'decimal accepted');
+
+// ---------- proposed gross reconciliation: allowance vs reimbursement ----------
+{
+  const oA = C.parseInputs({ base: '180000', overtime: '20000', taxesW: '12000', insuranceW: '28000', taxesN: '', insuranceN: '', housing: '45000', utilities: '9000', transport: '7000' });
+  const reimbRes = C.applyArrangement(oA, { salary: 8000, housing: 5000, transport: 3000 }, { housing: { mode: 'reimb' }, transport: { mode: 'reimb' }, oncostPct: C.parseField('15'), marginalPct: C.parseField('18') });
+  ok(reimbRes.proposed.withOT.gross === 180000 + 20000 + 8000, 'reimbursement-mode supports are NOT gross income');
+  const allowRes = C.applyArrangement(oA, { salary: 8000, housing: 5000, transport: 3000 }, { housing: { mode: 'allow' }, transport: { mode: 'allow' }, oncostPct: C.parseField('15'), marginalPct: C.parseField('18') });
+  ok(allowRes.proposed.withOT.gross === 180000 + 20000 + 8000 + 5000 + 3000, 'cash allowances ARE gross income');
+  ok(allowRes.workerGain.supportTax > 0, 'cash allowances taxed at the marginal rate');
+  ok(reimbRes.workerGain.supportTax === 0, 'reimbursements never taxed');
+}
+
+// ---------- optimizer: independent brute-force reference ----------
+{
+  const oR = C.parseInputs({ base: '100000', overtime: '', taxesW: '8000', insuranceW: '15000', taxesN: '', insuranceN: '', housing: '30000', utilities: '5000', transport: '4000' });
+  const availR = { salary: { enabled: true, max: 6000 }, housing: { enabled: true, max: 4000, mode: 'reimb' }, transport: { enabled: true, max: 3000, mode: 'reimb' } };
+  const advR = { oncostPct: C.parseField('10'), marginalPct: C.parseField('10') };
+  const resR = C.optimize(oR, 8000, availR, advR);
+  let ref = null;
+  for (let sa = 0; sa <= 6000; sa += 1000)
+    for (let h = 0; h <= 4000; h += 1000)
+      for (let t = 0; t <= 3000; t += 1000) {
+        const c2 = sa * 1.1 + h + t;
+        if (c2 > 8000 + 1e-9 || (sa === 0 && h === 0 && t === 0)) continue;
+        const g = sa * 0.9 + Math.min(h, 30000) + Math.min(t, 4000);
+        if (!ref || g > ref.g) ref = { s: sa, h, t, g };
+      }
+  ok(ref && resR.options.length > 0, 'reference computed');
+  ok(resR.options[0].salary === ref.s && resR.options[0].housing === ref.h && resR.options[0].transport === ref.t, 'optimizer matches independent brute-force reference');
+}
+
+// ---------- storage failures are explicit ----------
+{
+  const realSet = localStorage.setItem;
+  localStorage.setItem = function () { throw new Error('quota'); };
+  delete require.cache[require.resolve('../assets/js/store.js')];
+  const SF = require('../assets/js/store.js');
+  SF.createOffer({ name: 'Will fail to persist' });
+  ok(SF.storageOk() === false, 'storage failure is recorded explicitly');
+  ok(SF.raw().offers.length >= 1, 'in-memory work is preserved despite the write failure');
+  localStorage.setItem = realSet;
+  delete require.cache[require.resolve('../assets/js/store.js')];
+  const SG = require('../assets/js/store.js');
+  ok(SG.storageOk() === true, 'storage recovers when writes succeed again');
+}
+
+// ---------- unauthorized cross-organization operations ----------
+{
+  localStorage.clear();
+  delete require.cache[require.resolve('../assets/js/store.js')];
+  const SO = require('../assets/js/store.js');
+  const mine = SO.createOffer({ name: 'Mine' });
+  SO.setActiveOrg('org-other');
+  const theirs = SO.createOffer({ name: 'Theirs' });
+  ok(SO.getOffer(mine.id) === null, 'cross-org read denied');
+  ok(SO.removeOffer(mine.id) === false, 'cross-org delete denied');
+  ok(SO.updateOffer(mine.id, { name: 'hijacked' }) === null, 'cross-org update denied');
+  ok(SO.updateOffer(theirs.id, { orgId: 'org-nagoya' }).orgId === 'org-other', 'update cannot transfer record ownership');
+  ok(SO.exportData().includes('Theirs') && !SO.exportData().includes('Mine'), 'export contains only the active organization');
+  SO.setActiveOrg('org-nagoya');
+  ok(SO.getOffer(theirs.id) === null && SO.getOffer(mine.id) !== null, 'switching back restores own view only');
+}
+
+// ---------- duplicate import detection ----------
+{
+  localStorage.clear();
+  delete require.cache[require.resolve('../assets/js/wstore.js')];
+  const WI = require('../assets/js/wstore.js');
+  const SNAP2 = require('../assets/js/snap.js'); const snap2 = SNAP2.buildOfferSnapshot({ name: 'S', company: 'C', job: 'J', location: 'L', status: 'ready', inputs: { base: '185000', overtime: '', taxesW: '', insuranceW: '', taxesN: '', insuranceN: '', housing: '', utilities: '', transport: '' }, details: {}, improvement: { selected: null } }, null);
+  WI.importSnapshot(snap2);
+  const dup = WI.importSnapshot(snap2);
+  ok(dup.ok && dup.duplicate === true, 'importing the same snapshot twice is detected');
+  ok(WI.listOffers({}).length === 1, 'duplicate import does not create another copy');
+}
+
 // ---------- worker platform: store, calc glue, snapshot format ----------
 const WS = require('../assets/js/wstore.js');
 const WC = require('../assets/js/wcalc.js');

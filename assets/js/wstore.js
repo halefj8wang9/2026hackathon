@@ -9,7 +9,7 @@
   var KEY = 'mirai.worker.db.v1';
   var SEED_FLAG_VERSION = 1;
   function blankDb() {
-    return { offers: [], profiles: [], goals: null, priorities: null, questions: {}, requests: {}, compare: [], prefs: {}, seededV: 0, schemaV: 1 };
+    return { offers: [], profiles: [], goals: null, priorities: null, questions: {}, requests: {}, compare: [], payslips: {}, prefs: {}, seededV: 0, schemaV: 1 };
   }
   function loadRaw() {
     try {
@@ -19,7 +19,12 @@
     return blankDb();
   }
   var db = loadRaw();
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} }
+  var storageFailed = false;
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(db)); storageFailed = false; }
+    catch (e) { storageFailed = true; }
+  }
+  function storageOk() { return !storageFailed; }
   function uid(prefix) { return (prefix || 'w') + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
   function now() { return new Date().toISOString(); }
   function emptyInputs() { return { base: '', overtime: '', taxesW: '', insuranceW: '', taxesN: '', insuranceN: '', housing: '', utilities: '', transport: '' }; }
@@ -65,6 +70,14 @@
   function importSnapshot(snap) {
     if (!snap || snap.kind !== 'mirai-offer-snapshot' || !snap.offer) return { ok: false, error: 'bad-format' };
     var src = snap.offer;
+    // duplicate detection: same employer-issued snapshot imported twice
+    var fp = [src.company, src.job, src.location, src.inputs && src.inputs.base, snap.exportedAt].join('|');
+    var dup = db.offers.find(function (o) {
+      if (!o.original) return false;
+      var og = o.original;
+      return [og.company, og.job, og.location, og.inputs && og.inputs.base, og.exportedAt].join('|') === fp;
+    });
+    if (dup) return { ok: true, duplicate: true, offer: dup };
     var o = createOffer({
       name: src.name || src.job || '', company: src.company || '', job: src.job || '', location: src.location || '',
       source: 'snapshot-import',
@@ -111,6 +124,19 @@
   function getRequest(offerId) { return db.requests[offerId] || null; }
   function saveRequest(offerId, req) { if (req) delete req.offerId; var prev = db.requests[offerId] || { createdAt: now() }; db.requests[offerId] = Object.assign({}, prev, req || {}, { updatedAt: now() }); save(); return db.requests[offerId]; }
   function removeRequest(offerId) { if (db.requests[offerId]) { delete db.requests[offerId]; save(); return true; } return false; }
+  function listPayslips(offerId) { return (db.payslips[offerId] || []).slice(); }
+  function addPayslip(offerId, values, issues) {
+    if (!db.payslips[offerId]) db.payslips[offerId] = [];
+    var p = { id: uid('wp2'), at: now(), values: JSON.parse(JSON.stringify(values)), issues: JSON.parse(JSON.stringify(issues || [])) };
+    db.payslips[offerId].unshift(p);
+    if (db.payslips[offerId].length > 24) db.payslips[offerId] = db.payslips[offerId].slice(0, 24);
+    save(); return p;
+  }
+  function removePayslip(offerId, pid) {
+    var list = db.payslips[offerId] || [];
+    var i = list.findIndex(function (x) { return x.id === pid; });
+    if (i >= 0) { list.splice(i, 1); save(); return true; } return false;
+  }
   function getCompare() { return db.compare.slice(0, 3); }
   function toggleCompare(id) { var i = db.compare.indexOf(id); if (i >= 0) db.compare.splice(i, 1); else if (db.compare.length < 3) db.compare.push(id); save(); return db.compare.indexOf(id) >= 0; }
   function clearCompare() { db.compare = []; save(); }
@@ -137,7 +163,8 @@
     getGoals: getGoals, setGoals: setGoals, getPriorities: getPriorities, setPriorities: setPriorities,
     listQuestions: listQuestions, addQuestion: addQuestion, updateQuestion: updateQuestion, removeQuestion: removeQuestion, allOpenQuestions: allOpenQuestions,
     getRequest: getRequest, saveRequest: saveRequest, removeRequest: removeRequest,
+    listPayslips: listPayslips, addPayslip: addPayslip, removePayslip: removePayslip,
     getCompare: getCompare, toggleCompare: toggleCompare, clearCompare: clearCompare,
-    exportData: exportData, importData: importData, SEED_FLAG_VERSION: SEED_FLAG_VERSION
+    exportData: exportData, importData: importData, storageOk: storageOk, SEED_FLAG_VERSION: SEED_FLAG_VERSION
   };
 }));
