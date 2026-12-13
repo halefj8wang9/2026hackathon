@@ -3,6 +3,7 @@
   'use strict';
   var U = MiraiUI, S = MiraiWorkerStore, W = MiraiWCalc, C = MiraiCalc;
   var shell = MiraiWShell.mount('offers', render);
+  if (shell && shell.page) shell.page.classList.add('page-full'); // worker offer uses full width
   var id = new URLSearchParams(location.search).get('id');
   function doc() { return S.getOffer(id); }
   function esc(x) { return U.esc(x); }

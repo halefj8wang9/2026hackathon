@@ -20,7 +20,7 @@ const I18N = {
     'c.close': 'Close', 'c.confirm': 'Confirm', 'c.optional': 'optional',
     'c.resetDemo': 'Reset demo data',
 
-    'status.draft': 'Draft', 'status.ready': 'Ready', 'status.shared': 'Shared', 'status.archived': 'Archived',
+    'status.draft': 'Draft', 'status.ready': 'Ready', 'status.approved': 'Approved', 'status.shared': 'Shared', 'status.archived': 'Archived',
     'status.noteDraft': 'Draft — not confirmed by the employer yet.',
     'status.noteShared': 'A share view was generated. This does not mean the worker accepted.',
 
@@ -181,6 +181,8 @@ const I18N = {
     's1.required': 'required',
     's1.baseError': 'Enter a base monthly salary to continue.',
     's1.markReady': 'Mark as ready',
+    's1.approve': 'Approve offer',
+    'toast.approved': 'Offer approved',
     's1.readyNote': 'Ready offers can be shared with workers.',
     's1.saveTemplate': 'Save as template',
     's1.templateNamePh': 'Template name',
@@ -616,7 +618,7 @@ const I18N = {
     'btn.back': '戻る', 'btn.continue': '次へ',
     'c.close': '閉じる', 'c.confirm': '確認', 'c.optional': '任意', 'c.resetDemo': 'デモデータをリセット',
 
-    'status.draft': '下書き', 'status.ready': '確定待ち', 'status.shared': '共有済み', 'status.archived': 'アーカイブ',
+    'status.draft': '下書き', 'status.ready': '確定待ち', 'status.approved': '承認済み', 'status.shared': '共有済み', 'status.archived': 'アーカイブ',
     'status.noteDraft': '下書き — 雇用主による確定前です。',
     'status.noteShared': '共有ビューが生成されています。労働者の承諾を意味するものではありません。',
 
@@ -763,7 +765,9 @@ const I18N = {
     's1.taxesN': '税金（残業なし）', 's1.insuranceN': '社会保険料（残業なし）',
     's1.housing': '住居費・家賃', 's1.utilities': '水道・光熱費', 's1.transport': '交通費',
     's1.required': '必須', 's1.baseError': '基本給（月額）を入力してください。',
-    's1.markReady': '確定待ちにする', 's1.readyNote': '確定待ちのオファーは労働者に共有できます。',
+    's1.markReady': '確定待ちにする',
+    's1.approve': 'オファーを承認する',
+    'toast.approved': 'オファーを承認しました', 's1.readyNote': '確定待ちのオファーは労働者に共有できます。',
     's1.saveTemplate': 'テンプレートとして保存', 's1.templateNamePh': 'テンプレート名',
     'hint.ot': '推定値 — 保証される金額ではありません',
     'hint.payroll': '給与上の推定値 — Miraiは計算しません',
@@ -1194,7 +1198,7 @@ const I18N = {
     'btn.back': 'Kembali', 'btn.continue': 'Lanjut',
     'c.close': 'Tutup', 'c.confirm': 'Konfirmasi', 'c.optional': 'opsional', 'c.resetDemo': 'Atur ulang data demo',
 
-    'status.draft': 'Draf', 'status.ready': 'Siap', 'status.shared': 'Dibagikan', 'status.archived': 'Diarsipkan',
+    'status.draft': 'Draf', 'status.ready': 'Siap', 'status.approved': 'Disetujui', 'status.shared': 'Dibagikan', 'status.archived': 'Diarsipkan',
     'status.noteDraft': 'Draf — belum dikonfirmasi perusahaan.',
     'status.noteShared': 'Tampilan berbagi telah dibuat. Bukan berarti pekerja telah menerima.',
 
@@ -1341,7 +1345,9 @@ const I18N = {
     's1.taxesN': 'Pajak, tanpa lembur', 's1.insuranceN': 'Asuransi sosial, tanpa lembur',
     's1.housing': 'Sewa / perumahan', 's1.utilities': 'Utilitas', 's1.transport': 'Transportasi',
     's1.required': 'wajib', 's1.baseError': 'Masukkan gaji pokok bulanan untuk melanjutkan.',
-    's1.markReady': 'Tandai siap', 's1.readyNote': 'Tawaran siap dapat dibagikan kepada pekerja.',
+    's1.markReady': 'Tandai siap',
+    's1.approve': 'Setujui penawaran',
+    'toast.approved': 'Penawaran disetujui', 's1.readyNote': 'Tawaran siap dapat dibagikan kepada pekerja.',
     's1.saveTemplate': 'Simpan sebagai templat', 's1.templateNamePh': 'Nama templat',
     'hint.ot': 'Perkiraan — tidak dijamin', 'hint.payroll': 'Estimasi payroll — Mirai tidak menghitungnya',
     'hint.dedN': 'Kosong = sama dengan dengan lembur (ditandai sebagai asumsi)',

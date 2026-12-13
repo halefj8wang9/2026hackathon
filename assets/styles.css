@@ -576,3 +576,11 @@ details.adv > div { padding-bottom: 8px; }
 .ins-fix { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; font-size: 13px; }
 .ins-delta { display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 700; }
 @media (max-width: 560px) { .ins-barline { grid-template-columns: 52px 1fr 76px; gap: 6px; } }
+
+/* ---- full-width offer pages: the editor and worker offer use the full viewport ---- */
+.page.page-full { max-width: none; }
+.wpage.page-full { max-width: none; }
+@media (min-width: 1280px) {
+  .page-full .grid-2 { grid-template-columns: minmax(0, 1.4fr) minmax(360px, 0.95fr); }
+  .page-full .editor-side { min-width: 0; }
+}

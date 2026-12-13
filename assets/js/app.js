@@ -1246,5 +1246,7 @@
 
   // ---------- boot ----------
   var shellHolder = MiraiShell.mount('offers', renderAll);
+  // offer editor uses the full viewport width
+  document.querySelector('.main-col .page').classList.add('page-full');
   renderAll();
 })();
