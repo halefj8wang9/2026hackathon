@@ -1,9 +1,12 @@
-// Landing page — seeds demo data, renders live before/after from the actual seed.
+// Landing page - seeds demo data, renders the live before/after and the
+// interactive "move the budget" preview from the actual calculation engine.
 (function () {
   'use strict';
   var U = MiraiUI, C = MiraiCalc;
 
   MiraiSeed.seed(MiraiStore, false);
+
+  var tryState = { budget: 25000, mode: 'optimized' };
 
   document.querySelectorAll('.lang-btn').forEach(function (b) {
     b.classList.toggle('active', b.getAttribute('data-lang') === U.getLang());
@@ -12,11 +15,8 @@
       document.querySelectorAll('.lang-btn').forEach(function (x) { x.classList.toggle('active', x === b); });
       U.applyStatic();
       renderBA();
+      renderTry();
     });
-  });
-
-  document.getElementById('previewImg').addEventListener('error', function () {
-    this.closest('.land-preview').style.display = 'none';
   });
 
   function bar(gross, parts) {
@@ -35,8 +35,20 @@
     ];
   }
 
+  // Demo offer used for the landing experiments: the seeded Toyota City line operators.
+  function demoOffer() {
+    var offers = MiraiStore.listOffers({});
+    return offers.find(function (o) { return o.id === 'demo-line-toyota'; }) || offers[0] || null;
+  }
+  function demoCalcParts() {
+    var demo = demoOffer();
+    if (!demo) return null;
+    var o = C.parseInputs(demo.inputs);
+    return { offer: demo, o: o };
+  }
+
   function renderBA() {
-    function hasSelection(o) { var s = o && o.improvement && o.improvement.selected; return !!(s && (s.salary > 0 || s.housing > 0 || s.transport > 0)); }
+    function hasSelection(o2) { var s = o2 && o2.improvement && o2.improvement.selected; return !!(s && (s.salary > 0 || s.housing > 0 || s.transport > 0)); }
     var offers = MiraiStore.listOffers({});
     var demo = offers.find(hasSelection) || offers[0];
     if (!demo) { document.getElementById('baWrap').innerHTML = ''; return; }
@@ -48,10 +60,9 @@
       oncostPct: C.parseField(demo.improvement.oncostPct), marginalPct: C.parseField(demo.improvement.marginalPct)
     }) : null;
 
-    function panel(title, scn, note, hi) {
+    function panel(title, scn, note) {
       var gross = scn.gross + (note && note.supp ? note.supp : 0);
       var parts = segs(o, scn);
-      if (note && note.supp) parts = parts.map(function (p) { return p; });
       return '<div class="panel"><p class="panel-title">' + U.esc(title) + '</p>' +
         '<p class="big-num' + (scn.remaining < 0 ? ' neg' : '') + '" style="font-size:26px;margin-bottom:8px">' + U.esc(U.fmtYen(scn.remaining)) + '</p>' +
         '<p class="small muted" style="margin-bottom:8px">' + U.esc(U.t('chart.withoutOT')) + ' · ' + U.esc(U.t('chart.gross')) + ' ' + U.esc(U.fmtYen(gross)) + '</p>' +
@@ -63,12 +74,9 @@
     var cur = panel(U.t('cmp.current'), sc.withoutOT);
     var h2;
     if (res) {
-      var prop = { taxes: res.proposed.withoutOT.deductions * 0.3, insurance: res.proposed.withoutOT.deductions * 0.7, housing: o.housing.value, utilities: o.utilities.value, transport: o.transport.value, remaining: res.proposed.withoutOT.remaining, gross: res.proposed.withoutOT.gross + res.workerGain.supportFace };
-      // display taxes/insurance split proportional to entered shares
       var entered = o.taxesW.value + o.insuranceW.value;
       var shareT = entered > 0 ? o.taxesW.value / entered : 0;
-      prop.taxes = res.proposed.withoutOT.deductions * shareT;
-      prop.insurance = res.proposed.withoutOT.deductions * (1 - shareT);
+      var prop = { taxes: res.proposed.withoutOT.deductions * shareT, insurance: res.proposed.withoutOT.deductions * (1 - shareT), housing: o.housing.value, utilities: o.utilities.value, transport: o.transport.value, remaining: res.proposed.withoutOT.remaining, gross: res.proposed.withoutOT.gross + res.workerGain.supportFace };
       h2 = panel(U.t('cmp.proposed'), prop, { supp: 0, txt: '+' + U.fmtYen(res.workerGain.perMonth) + U.t('opt.pm') });
     } else {
       h2 = '<div class="panel empty-state">' + U.esc(U.t('cmp.none')) + '</div>';
@@ -76,6 +84,73 @@
     document.getElementById('baWrap').innerHTML = cur + h2;
   }
 
+  // ---------- interactive preview ----------
+  function renderTry() {
+    var parts = demoCalcParts();
+    var slider = document.getElementById('tryBudget');
+    if (!slider) return;
+    if (!parts) {
+      document.getElementById('tryGain').textContent = '-';
+      return;
+    }
+    var o = parts.o, demo = parts.offer;
+    var im = demo.improvement;
+    var adv = { oncostPct: C.parseField(im.oncostPct), marginalPct: C.parseField(im.marginalPct) };
+    var availAll = {
+      salary: { enabled: im.salary.enabled, max: C.parseField(im.salary.max).value },
+      housing: { enabled: im.housing.enabled, max: C.parseField(im.housing.max).value, mode: im.housing.mode },
+      transport: { enabled: im.transport.enabled, max: C.parseField(im.transport.max).value, mode: im.transport.mode }
+    };
+    var avail = availAll;
+    if (tryState.mode === 'salary') avail = { salary: availAll.salary, housing: { enabled: false, max: 0 }, transport: { enabled: false, max: 0 } };
+    else if (tryState.mode === 'housing') avail = { salary: { enabled: false, max: 0 }, housing: availAll.housing, transport: availAll.transport };
+
+    var res = C.optimize(o, tryState.budget, avail, adv);
+    var best = res.options && res.options.length ? res.options[0] : null;
+    var sal = C.optimize(o, tryState.budget, { salary: availAll.salary, housing: { enabled: false, max: 0 }, transport: { enabled: false, max: 0 } }, adv);
+    var salBest = sal.options && sal.options.length ? sal.options[0] : null;
+
+    document.getElementById('tryBudgetVal').textContent = U.fmtYen(tryState.budget) + U.t('opt.pm');
+    document.getElementById('tryGain').textContent = best ? '+' + U.fmtYen(Math.round(best.worker.perMonth)) : '-';
+    document.getElementById('tryCost').textContent = best ? '+' + U.fmtYen(Math.round(best.employer.perMonth)) + U.t('opt.pm') : '-';
+    var delta = best && salBest ? best.worker.perMonth - salBest.worker.perMonth : 0;
+    var dEl = document.getElementById('tryDelta');
+    dEl.textContent = (delta > 0.5 ? '+' + U.fmtYen(Math.round(delta)) : '±¥0') + U.t('opt.pm');
+    var eff = best ? C.efficiency(best.worker.perMonth, best.employer.perMonth) : null;
+    document.getElementById('tryEff').textContent = eff == null ? '-' : ('¥' + eff.toFixed(2) + ' / ¥1');
+    // allocation bar of the winning arrangement
+    var ab = document.getElementById('tryAlloc');
+    if (best) {
+      var segs2 = [
+        ['al-salary', best.employer.salary, U.t('s2.raise')],
+        ['al-oncost', best.employer.employerContribution, U.t('opt.epartsOn') || 'contributions'],
+        ['al-housing', best.housing, U.t('s2.housingSub')],
+        ['al-transport', best.transport, U.t('s2.transportSub')]
+      ].filter(function (p2) { return p2[1] > 0; });
+      var tot = Math.max(1, best.employer.perMonth);
+      ab.innerHTML = segs2.map(function (p2) {
+        return '<span class="' + p2[0] + '" style="width:' + (p2[1] / tot * 100).toFixed(2) + '%" title="' + U.esc(p2[2] + ' ' + U.fmtYen(p2[1])) + '"></span>';
+      }).join('');
+    } else {
+      ab.innerHTML = '';
+    }
+  }
+
+  var slider = document.getElementById('tryBudget');
+  if (slider) {
+    slider.value = tryState.budget;
+    slider.addEventListener('input', function () { tryState.budget = +slider.value; renderTry(); });
+  }
+  document.querySelectorAll('#tryModes [data-mode]').forEach(function (b) {
+    b.classList.toggle('active', b.getAttribute('data-mode') === tryState.mode);
+    b.addEventListener('click', function () {
+      tryState.mode = b.getAttribute('data-mode');
+      document.querySelectorAll('#tryModes [data-mode]').forEach(function (x) { x.classList.toggle('active', x === b); });
+      renderTry();
+    });
+  });
+
   U.applyStatic();
   renderBA();
+  renderTry();
 })();

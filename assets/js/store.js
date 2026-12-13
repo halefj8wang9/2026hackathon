@@ -293,8 +293,10 @@
   // legacy ad-hoc selection so saved v3 drafts keep working.
   function preferredScenario(offer) {
     var list = (offer && offer.scenarios) || [];
-    var p = list.find(function (sc) { return sc.preferred; }) || null;
-    if (p) return p;
+    if (list.length) {
+      // scenarios exist: workers only ever see the one explicitly preferred
+      return list.find(function (sc) { return sc.preferred; }) || null;
+    }
     var sel = offer && offer.improvement && offer.improvement.selected;
     if (sel && (sel.salary > 0 || sel.housing > 0 || sel.transport > 0)) {
       return { id: '_working', name: '', arr: { salary: sel.salary, housing: sel.housing, transport: sel.transport },

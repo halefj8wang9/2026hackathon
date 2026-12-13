@@ -40,13 +40,15 @@
   function metric(o) {
     var i = C.parseInputs(o.inputs);
     var sc = C.scenarios(i);
-    var sel = o.improvement && o.improvement.selected;
+    var scn = MiraiStore.preferredScenario(o);
+    var sel = scn && scn.arr ? scn.arr : (o.improvement && o.improvement.selected);
     var gain = null, cost = null;
     if (sel && (sel.salary > 0 || sel.housing > 0 || sel.transport > 0)) {
       var res = C.applyArrangement(i, sel, {
-        housing: { mode: o.improvement.housing && o.improvement.housing.mode },
-        transport: { mode: o.improvement.transport && o.improvement.transport.mode },
-        oncostPct: C.parseField(o.improvement.oncostPct), marginalPct: C.parseField(o.improvement.marginalPct)
+        housing: { mode: (scn && scn.modes && scn.modes.housing) || (o.improvement.housing && o.improvement.housing.mode) },
+        transport: { mode: (scn && scn.modes && scn.modes.transport) || (o.improvement.transport && o.improvement.transport.mode) },
+        oncostPct: C.parseField(scn && scn.oncostPct != null && scn.oncostPct !== '' ? scn.oncostPct : o.improvement.oncostPct),
+        marginalPct: C.parseField(scn && scn.marginalPct != null && scn.marginalPct !== '' ? scn.marginalPct : o.improvement.marginalPct)
       });
       gain = res.workerGain.perMonth; cost = res.employerCost.perMonth;
     }
@@ -88,10 +90,14 @@
       return h;
     }
 
+    function grp(labelKey) { return '<div class="xgroup">' + U.esc(U.t(labelKey)) + '</div>'; }
     return '<div class="xscroll"><div class="xgrid" style="grid-template-columns: 200px repeat(' + sel.length + ', minmax(180px, 1fr))">' + headerRow() +
+      grp('x.grp.pay') +
       row('x.m.base', 'base') + row('x.m.overtime', 'ot') + row('x.m.deductions', 'ded') +
       row('x.m.housing', 'housing') + row('x.m.utilities', 'utilities') + row('x.m.transport', 'transport') +
+      grp('x.grp.after') +
       barRow('x.m.remN', 'remN') + barRow('x.m.remW', 'remW') +
+      grp('x.grp.prop') +
       row('x.m.gain', 'gain', true) + row('x.m.cost', 'cost', true) +
       '</div></div>';
   }

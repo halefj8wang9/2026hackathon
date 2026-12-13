@@ -44,7 +44,7 @@ let chrome, cdp, passed = 0, failed = 0;
 const ok = (c, n) => { if (c) passed++; else { failed++; console.error('FAIL:', n); } };
 
 try {
-  chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=9230', '--no-first-run', '--disable-gpu', '--window-size=1280,900', 'about:blank'], { stdio: 'ignore' });
+  chrome = spawn(CHROME, ['--headless=new', '--disable-application-cache', '--disk-cache-size=1', '--remote-debugging-port=9230', '--no-first-run', '--disable-gpu', '--window-size=1280,900', 'about:blank'], { stdio: 'ignore' });
   await sleep(2500);
   const tab = await (await fetch('http://127.0.0.1:9230/json/new?about:blank', { method: 'PUT' })).json();
   cdp = new CDP(tab.webSocketDebuggerUrl);

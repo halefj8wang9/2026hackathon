@@ -116,6 +116,37 @@ ok(C.efficiency(1000, 2000) === 0.5, 'efficiency helper basic');
 ok(C.efficiency(500, 0) === null, 'zero-cost efficiency is null (undefined, not infinite)');
 ok(C.efficiency(0, 500) === 0, 'zero-gain efficiency is 0');
 
+// ---------- frontier ----------
+const fr = C.frontier(full, avail, { oncostPct: C.parseField('15'), marginalPct: C.parseField('18') }, [5000, 10000, 25000]);
+ok(fr.length === 3, 'frontier returns one row per budget point');
+ok(fr.every(p => p.optimized >= p.salaryOnly - 1e-9), 'optimized never worse than salary-only');
+ok(fr[2].diff > 0, 'optimized beats salary-only at 25k budget: diff ' + fr[2].diff);
+ok(Math.abs(fr[2].salaryOnly - (15000 * (1 - 0.18))) < 1e-6, 'salary-only at 25k = 15000 raise net of marginal rate');
+ok(fr.every(p => isFinite(p.diff) && isFinite(p.optimizedCost)), 'frontier values finite');
+
+// ---------- sensitivity ----------
+const sen = C.sensitivity(full, { salary: 10000, housing: 0, transport: 0 }, { housing: {}, transport: {}, oncostPct: C.parseField('15'), marginalPct: C.parseField('18') }, 5);
+ok(sen.points.length === 3 && Math.abs(sen.points[1].rate - 0.18) < 1e-9, 'sensitivity around entered rate');
+ok(sen.points[0].workerGainMo > sen.points[2].workerGainMo, 'lower deduction rate -> higher worker gain');
+ok(Math.abs(sen.points[1].workerGainMo - 10000 * 0.82) < 1e-6, 'base point uses entered rate');
+const senFallback = C.sensitivity(full, { salary: 10000, housing: 0, transport: 0 }, { housing: {}, transport: {}, oncostPct: C.parseField('15'), marginalPct: C.parseField('') }, 5);
+ok(Math.abs(senFallback.baseRate - C.effectiveRateW(full)) < 1e-9 && senFallback.baseSource === 'effective', 'sensitivity falls back to effective rate when marginal unset');
+
+// ---------- precision ----------
+const optFine = C.optimize(full, 7300, { salary: { enabled: true, max: 7300 }, housing: { enabled: false, max: 0 }, transport: { enabled: false, max: 0 } }, { oncostPct: C.parseField('0'), marginalPct: C.parseField('10') }, { precision: 100 });
+ok(optFine.options[0].salary === 7300, 'fine precision reaches 100-yen steps');
+ok(optFine.step === 100, 'step reflects precision');
+const optCoarse = C.optimize(full, 7300, { salary: { enabled: true, max: 7300 }, housing: { enabled: false, max: 0 }, transport: { enabled: false, max: 0 } }, { oncostPct: C.parseField('0'), marginalPct: C.parseField('10') });
+ok(optCoarse.options[0].salary === 7000, 'default precision uses 1,000-yen steps');
+
+// ---------- negative remaining income displays accurately ----------
+const poor = C.parseInputs({ base: '150000', overtime: '', taxesW: '9000', insuranceW: '22000', taxesN: '', insuranceN: '', housing: '130000', utilities: '12000', transport: '8000' });
+const scPoor = C.scenarios(poor);
+ok(scPoor.withoutOT.remaining === 119000 - 150000, 'negative remaining computed, not clamped: ' + scPoor.withoutOT.remaining);
+ok(scPoor.withoutOT.remaining === -31000, 'deficit value exact (-31,000)');
+const poorArr = C.applyArrangement(poor, { salary: 0, housing: 20000, transport: 0 }, { housing: { mode: 'reimb' }, transport: { mode: 'reimb' }, oncostPct: C.parseField('15'), marginalPct: C.parseField('18') });
+ok(poorArr.proposed.withoutOT.remaining === -11000, 'proposed deficit still exact after support (-11,000)');
+
 // ---------- retention ----------
 ok(C.retention(24600 * 12 * 12, '900000').avoid === 4, 'avoided departures = ceil(annual/replacement)');
 ok(!C.retention(24600 * 12 * 12, '').computable, 'unknown replacement -> not computable');

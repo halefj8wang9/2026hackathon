@@ -25,7 +25,9 @@
       housing: o.housing.value, utilities: o.utilities.value, transport: o.transport.value, living: sc.withOT.living,
       supportH: 0, supportT: 0, supportHMode: 'reimb', supportTMode: 'reimb', supportNet: 0,
       remainingW: sc.withOT.remaining, remainingN: sc.withoutOT.remaining,
-      raise: 0
+      raise: 0,
+      details: offerLike.details || {},
+      scenarioName: offerLike.scenarioName || ''
     };
     if (!useProposed) return m;
 
@@ -64,6 +66,23 @@
     if (m.supportH > 0) modes.push(m.supportHMode);
     if (m.supportT > 0) modes.push(m.supportTMode);
     return modes.indexOf('allow') >= 0 ? 'allow' : 'reimb';
+  }
+
+  // Employment-detail meta lines shared by the phone preview and A4 PDF.
+  function detailMeta(m, lang, cls) {
+    var U = MiraiUI, t = U.t, tp = U.tp, d = m.details || {};
+    var bits = [];
+    if (d.employmentType) bits.push(t('det.type.' + d.employmentType, lang));
+    if (d.contractPeriod) bits.push(d.contractPeriod);
+    if (d.effectiveDate) bits.push(tp('sum.effective', { date: d.effectiveDate }, lang));
+    if (d.workHours) bits.push(tp('sum.hours', { x: d.workHours }, lang));
+    if (d.overtimeHours) bits.push(tp('sum.otHours', { x: d.overtimeHours }, lang));
+    if (d.bonus && C.parseField(d.bonus).value > 0) bits.push(tp('sum.bonus', { x: U.fmtYen(C.parseField(d.bonus).value) }, lang));
+    if (d.companyHousing) bits.push(t('sum.companyHousing', lang));
+    var h = '';
+    if (bits.length) h += '<p class="' + (cls || 'sum-meta') + '">' + U.esc(bits.join(' · ')) + '</p>';
+    if (d.contact) h += '<p class="' + (cls || 'sum-meta') + '">' + U.esc(tp('sum.contact', { x: d.contact }, lang)) + '</p>';
+    return h;
   }
 
   // Shared rows used by both the preview and the PDF.
@@ -115,6 +134,8 @@
     h += '<section class="a4-kv">';
     if (m.job) h += '<div><strong>' + MiraiUI.esc(t('sum.job', lang).replace('{title}', '')) + '</strong> ' + MiraiUI.esc(m.job) + '</div>';
     if (m.location) h += '<div><strong>' + MiraiUI.esc(t('sum.location', lang).replace('{loc}', '')) + '</strong> ' + MiraiUI.esc(m.location) + '</div>';
+    h += detailMeta(m, lang, '');
+    if (m.scenarioName) h += '<div><strong>MIRAI</strong> ' + MiraiUI.esc(tp('sum.proposalNote', { name: m.scenarioName }, lang)) + '</div>';
     h += '</section>';
 
     if (m.status === 'draft') h += '<p class="a4-banner">' + MiraiUI.esc(t('sum.draft', lang)) + '</p>';
@@ -151,6 +172,8 @@
     h += '<p class="sum-title">' + U.esc(t('sum.title', lang)) + '</p>';
     h += '<p class="sum-meta">' + U.esc(m.company ? tp('sum.prepared', { company: m.company, date: dateStr(lang) }, lang) : tp('sum.prepared.nocompany', { date: dateStr(lang) }, lang)) + '</p>';
     if (m.job) h += '<p class="sum-meta">' + U.esc(tp('sum.job', { title: m.job }, lang)) + (m.location ? ' · ' + U.esc(tp('sum.location', { loc: m.location }, lang)) : '') + '</p>';
+    h += detailMeta(m, lang, 'sum-meta');
+    if (m.scenarioName) h += '<p class="sum-meta" style="color:var(--blue-ink)">' + U.esc(tp('sum.proposalNote', { name: m.scenarioName }, lang)) + '</p>';
     if (m.status === 'draft') h += '<p class="sum-changed draft">' + U.esc(t('sum.draft', lang)) + '</p>';
     else if (m.proposed) h += '<p class="sum-changed">' + U.esc(t('sum.changed', lang)) + '</p>';
 

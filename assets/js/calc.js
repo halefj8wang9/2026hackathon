@@ -167,7 +167,9 @@
 
   // ---------- optimizer v2: three genuinely distinct arrangements ----------
   // Returns { options:[{name:'maxBenefit'|'salaryFocused'|'balanced', ...}], rankable, ... }
-  function optimize(o, budget, avail, adv) {
+  function optimize(o, budget, avail, adv, opt) {
+    opt = opt || {};
+    var precision = opt.precision === 5000 || opt.precision === 100 || opt.precision === 500 ? opt.precision : 1000;
     budget = Math.max(0, +budget || 0);
     avail = avail || {};
     var m = marginalRate(o, { marginalPct: adv.marginalPct });
@@ -180,7 +182,9 @@
     });
     if (budget <= 0 || en.length === 0) return { options: [], rankable: false, rate: mr };
 
-    var step = budget > 60000 ? 5000 : 1000;
+    var step = precision;
+    if (budget > 60000) step = Math.max(step, 5000);
+    if (budget > 0 && budget < step) step = 1000;
     function capF(k) {
       var raw = (+avail[k].max || 0);
       // Reimbursement faces never exceed the eligible expense on file.
@@ -280,7 +284,50 @@
 
     return { options: options, rankable: rankable, rate: mr, rateSource: m.source,
       dedMissing: dedMissing, oncostMissing: oncostMissing, marginalMissing: marginalMissing,
-      benchmark: benchmarkOp, levers: capInfo, step: step };
+      benchmark: benchmarkOp, levers: capInfo, step: step, precision: precision };
+  }
+
+  // ---------- compensation frontier ----------
+  // For every budget point: the best salary-only arrangement vs the best
+  // arrangement overall, under the same levers and contribution settings.
+  function frontier(o, avail, adv, points) {
+    points = points && points.length ? points : [5000, 10000, 15000, 20000, 25000, 30000, 40000];
+    var salOnly = { salary: (avail && avail.salary) || {}, housing: { enabled: false, max: 0 }, transport: { enabled: false, max: 0 } };
+    return points.map(function (b) {
+      var optR = optimize(o, b, avail, adv);
+      var salR = optimize(o, b, salOnly, adv);
+      function firstGain(r) { return r.options && r.options.length ? r.options[0] : null; }
+      var optBest = firstGain(optR);
+      var salBest = firstGain(salR);
+      return {
+        budget: b,
+        salaryOnly: salBest ? salBest.gain : 0,
+        salaryOnlyCost: salBest ? salBest.cost : 0,
+        optimized: optBest ? optBest.gain : 0,
+        optimizedCost: optBest ? optBest.cost : 0,
+        diff: (optBest ? optBest.gain : 0) - (salBest ? salBest.gain : 0)
+      };
+    });
+  }
+
+  // ---------- sensitivity: outcomes under deduction-rate what-ifs ----------
+  // Tax/insurance estimates carry uncertainty. This shows how the selected
+  // arrangement moves when the marginal deduction rate shifts by +/- deltaPts
+  // percentage points. It is an explicit what-if display, never a prediction.
+  function sensitivity(o, arr, imp, deltaPts) {
+    var d = deltaPts == null ? 5 : Math.abs(deltaPts);
+    var m = marginalRate(o, { marginalPct: imp.marginalPct });
+    var base = m.rate;
+    function at(rate) {
+      var r = applyArrangement(o, arr, {
+        housing: imp.housing || {}, transport: imp.transport || {},
+        oncostPct: imp.oncostPct, marginalPct: { value: rate * 100, provided: true, invalid: false }
+      });
+      return { rate: rate, workerGainMo: r.workerGain.perMonth,
+        remainingN: r.proposed.withoutOT.remaining, remainingW: r.proposed.withOT.remaining };
+    }
+    var pts = [Math.max(0, base - d / 100), base, Math.min(1, base + d / 100)];
+    return { baseRate: base, baseSource: m.source, deltaPts: d, points: pts.map(at) };
   }
 
   // ---------- compensation efficiency ----------
@@ -340,6 +387,7 @@
     arrClean: arrClean, supportOutcome: supportOutcome,
     applyArrangement: applyArrangement, optimize: optimize,
     efficiency: efficiency,
+    frontier: frontier, sensitivity: sensitivity,
     retention: retention, validate: validate
   };
 }));

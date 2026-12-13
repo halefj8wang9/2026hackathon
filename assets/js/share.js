@@ -18,9 +18,22 @@
         improvement: offer.improvement, status: offer.snapshot.status || 'ready', isSnapshot: true, capturedAt: offer.snapshot.capturedAt };
     }
     if (offer) {
-      return { inputs: offer.inputs, selected: offer.improvement.selected,
+      // workers see only the preferred scenario (or the legacy working selection)
+      var scn = MiraiStore.preferredScenario(offer);
+      var imp = offer.improvement;
+      return { inputs: offer.inputs, selected: scn && scn.arr ? scn.arr : null,
+        scenario: scn,
         meta: { company: offer.company, job: offer.job, location: offer.location },
-        improvement: offer.improvement, status: offer.status, isSnapshot: false };
+        details: offer.details || {},
+        improvement: scn ? {
+          selected: scn.arr,
+          housing: { mode: (scn.modes && scn.modes.housing) || (imp.housing && imp.housing.mode) },
+          transport: { mode: (scn.modes && scn.modes.transport) || (imp.transport && imp.transport.mode) },
+          oncostPct: scn.oncostPct != null && scn.oncostPct !== '' ? scn.oncostPct : imp.oncostPct,
+          marginalPct: scn.marginalPct != null && scn.marginalPct !== '' ? scn.marginalPct : imp.marginalPct,
+          workers: scn.workers || imp.workers, replacementCost: scn.replacementCost || imp.replacementCost
+        } : imp,
+        status: offer.status, isSnapshot: false };
     }
     return null;
   }
@@ -49,6 +62,8 @@
     var m = S.model({ inputs: src.inputs, improvement: impForCalc, meta: src.meta, status: src.status }, state.mode);
     m.company = src.meta.company; m.job = src.meta.job; m.location = src.meta.location;
     m.status = src.status;
+    m.details = src.details || (offer && offer.details) || {};
+    if (src.scenario && src.scenario.name) m.scenarioName = src.scenario.name;
 
     var h = '<div class="worker-topbar">' +
       '<a class="slogo" href="../index.html"><span class="brand-mark">MIRAI</span></a>' +

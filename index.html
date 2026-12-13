@@ -38,11 +38,33 @@
     </div>
   </section>
 
-  <section class="land-section">
-    <p class="land-kicker" data-i18n="land.previewTitle"></p>
-    <div class="land-preview">
-      <img src="assets/product-step1.png" alt="Mirai offer simulator — income after listed expenses with and without overtime" id="previewImg">
-      <p class="land-preview-cap" data-i18n="r1.title"></p>
+  <!-- live interactive preview: move the budget, pick a strategy, see real numbers -->
+  <section class="land-section" id="livePreview">
+    <p class="land-kicker" data-i18n="land.try.kicker"></p>
+    <h2 class="land-h2" data-i18n="land.try.title"></h2>
+    <p class="land-sub2" data-i18n="land.try.sub"></p>
+    <div class="try-panel">
+      <div class="try-left">
+        <label class="try-budget-lbl" for="tryBudget"><span data-i18n="land.try.budget"></span> <strong id="tryBudgetVal"></strong></label>
+        <input type="range" id="tryBudget" min="5000" max="50000" step="1000" value="25000">
+        <div class="try-modes" id="tryModes">
+          <button type="button" class="seg-btn" data-mode="optimized" data-i18n="land.try.mode.optimized"></button>
+          <button type="button" class="seg-btn" data-mode="salary" data-i18n="land.try.mode.salary"></button>
+          <button type="button" class="seg-btn" data-mode="housing" data-i18n="land.try.mode.housing"></button>
+        </div>
+        <p class="hint" id="tryNote" data-i18n="land.try.note"></p>
+      </div>
+      <div class="try-right">
+        <p class="try-k" data-i18n="land.try.workerBenefit"></p>
+        <p class="try-big" id="tryGain"></p>
+        <div class="try-rows">
+          <p><span data-i18n="land.try.employerCost"></span> <strong id="tryCost"></strong></p>
+          <p><span data-i18n="land.try.vsSalary"></span> <strong class="good" id="tryDelta"></strong></p>
+          <p><span data-i18n="land.try.eff"></span> <strong id="tryEff"></strong></p>
+        </div>
+        <div class="alloc-bar" id="tryAlloc"></div>
+        <p class="try-cap" data-i18n="land.try.cap"></p>
+      </div>
     </div>
   </section>
 
@@ -61,9 +83,34 @@
     <p class="small muted" style="margin-top:12px" data-i18n="land.ba.caption"></p>
   </section>
 
+  <section class="land-section">
+    <p class="land-kicker" data-i18n="faq.kicker"></p>
+    <div class="faq-list">
+      <details class="faq-item"><summary data-i18n="faq.q1"></summary><p data-i18n="faq.a1"></p></details>
+      <details class="faq-item"><summary data-i18n="faq.q2"></summary><p data-i18n="faq.a2"></p></details>
+      <details class="faq-item"><summary data-i18n="faq.q3"></summary><p data-i18n="faq.a3"></p></details>
+      <details class="faq-item"><summary data-i18n="faq.q4"></summary><p data-i18n="faq.a4"></p></details>
+    </div>
+  </section>
+
   <footer class="land-foot">
-    <p data-i18n="land.foot.product"></p>
-    <p style="margin-top:6px" data-i18n="foot.note"></p>
+    <div class="land-foot-grid">
+      <div>
+        <p class="brand-mark" style="font-size:15px">MIRAI</p>
+        <p class="muted small" data-i18n="land.foot.tag"></p>
+      </div>
+      <div>
+        <p class="land-foot-h" data-i18n="land.foot.productH"></p>
+        <p class="muted small"><a href="pages/dashboard.html" data-i18n="nav.overview"></a></p>
+        <p class="muted small"><a href="pages/offers.html" data-i18n="nav.offers"></a></p>
+        <p class="muted small"><a href="pages/compare.html" data-i18n="nav.compare"></a></p>
+      </div>
+      <div>
+        <p class="land-foot-h" data-i18n="land.foot.dataH"></p>
+        <p class="muted small" data-i18n="foot.note"></p>
+        <p class="muted small" data-i18n="land.foot.local"></p>
+      </div>
+    </div>
   </footer>
 </main>
 

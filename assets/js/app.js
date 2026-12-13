@@ -74,6 +74,14 @@
       im.replacementCost = val('i-replacement', im.replacementCost);
       im.oncostPct = val('i-oncost', im.oncostPct);
       im.marginalPct = val('i-marginal', im.marginalPct);
+      im.precision = val('sel-precision', im.precision) || '1000';
+      if (d.details) {
+        Object.keys(d.details).forEach(function (k) {
+          var el = document.getElementById('i-det-' + k);
+          if (!el) return;
+          d.details[k] = el.type === 'checkbox' ? el.checked : el.value.trim();
+        });
+      }
       im.salary.enabled = checked('ck-salary', im.salary.enabled); im.salary.max = val('i-max-salary', im.salary.max);
       im.housing.enabled = checked('ck-housing', im.housing.enabled); im.housing.max = val('i-max-housing', im.housing.max); im.housing.mode = val('sel-housing-mode', im.housing.mode) || 'reimb';
       im.transport.enabled = checked('ck-transport', im.transport.enabled); im.transport.max = val('i-max-transport', im.transport.max); im.transport.mode = val('sel-transport-mode', im.transport.mode) || 'reimb';
@@ -221,13 +229,52 @@
     h += moneyField('i-transport', U.t('s1.transport'), { ph: '8,000' });
     h += '</div></fieldset>';
 
+    (function () {
+      var d = doc();
+      var det = d.details || {};
+      h += '<details class="adv"><summary>' + U.esc(U.t('det.title')) + '</summary><div>';
+      h += '<p class="hint" style="margin-bottom:10px">' + U.esc(U.t('det.note')) + '</p>';
+      h += '<div class="field-row">';
+      h += '<div class="field"><label for="i-det-employmentType">' + U.esc(U.t('det.employmentType')) + '</label>' +
+        '<select id="i-det-employmentType">' +
+        ['', 'fullTime', 'contract', 'dispatch', 'part'].map(function (v) {
+          return '<option value="' + v + '"' + ((det.employmentType || '') === v ? ' selected' : '') + '>' + U.esc(v ? U.t('det.type.' + v) : U.t('det.typeUnset')) + '</option>';
+        }).join('') + '</select></div>';
+      h += '<div class="field"><label for="i-det-effectiveDate">' + U.esc(U.t('det.effectiveDate')) + '</label>' +
+        '<input type="date" id="i-det-effectiveDate" value="' + U.esc(det.effectiveDate || '') + '"></div>';
+      h += '</div><div class="field-row">';
+      h += '<div class="field"><label for="i-det-contractPeriod">' + U.esc(U.t('det.contractPeriod')) + '</label>' +
+        '<input type="text" id="i-det-contractPeriod" maxlength="40" value="' + U.esc(det.contractPeriod || '') + '" placeholder="' + U.esc(U.t('det.ph.period')) + '"></div>';
+      h += '<div class="field"><label for="i-det-workHours">' + U.esc(U.t('det.workHours')) + '</label>' +
+        '<input type="text" id="i-det-workHours" maxlength="40" value="' + U.esc(det.workHours || '') + '" placeholder="' + U.esc(U.t('det.ph.hours')) + '"></div>';
+      h += '</div><div class="field-row">';
+      h += '<div class="field"><label for="i-det-overtimeHours">' + U.esc(U.t('det.overtimeHours')) + '</label>' +
+        '<input type="text" inputmode="decimal" id="i-det-overtimeHours" maxlength="10" value="' + U.esc(det.overtimeHours || '') + '" placeholder="20"></div>';
+      h += '<div class="field"><label for="i-det-fixedOvertimeAllowance">' + U.esc(U.t('det.fixedOvertimeAllowance')) + '</label>' +
+        '<div class="money"><span class="yen">¥</span><input type="text" inputmode="numeric" data-money id="i-det-fixedOvertimeAllowance" value="' + U.esc(det.fixedOvertimeAllowance || '') + '" placeholder="30,000"></div>' +
+        '<p class="hint hint-est">' + U.esc(U.t('det.fixedOtNote')) + '</p></div>';
+      h += '</div><div class="field-row">';
+      h += '<div class="field"><label for="i-det-bonus">' + U.esc(U.t('det.bonus')) + '</label>' +
+        '<div class="money"><span class="yen">¥</span><input type="text" inputmode="numeric" data-money id="i-det-bonus" value="' + U.esc(det.bonus || '') + '" placeholder="0"></div></div>';
+      h += '<div class="field"><label for="i-det-transportAllowanceActual">' + U.esc(U.t('det.transportAllowanceActual')) + '</label>' +
+        '<div class="money"><span class="yen">¥</span><input type="text" inputmode="numeric" data-money id="i-det-transportAllowanceActual" value="' + U.esc(det.transportAllowanceActual || '') + '" placeholder="8,000"></div></div>';
+      h += '</div><div class="field-row">';
+      h += '<div class="field"><label class="lever-check" style="padding-top:22px"><input type="checkbox" id="i-det-companyHousing"' + (det.companyHousing ? ' checked' : '') + '> <span>' + U.esc(U.t('det.companyHousing')) + '</span></label></div>';
+      h += '<div class="field"><label for="i-det-housingDeduction">' + U.esc(U.t('det.housingDeduction')) + '</label>' +
+        '<div class="money"><span class="yen">¥</span><input type="text" inputmode="numeric" data-money id="i-det-housingDeduction" value="' + U.esc(det.housingDeduction || '') + '" placeholder="0"></div></div>';
+      h += '</div>';
+      h += '<div class="field"><label for="i-det-contact">' + U.esc(U.t('det.contact')) + '</label>' +
+        '<input type="text" id="i-det-contact" maxlength="80" value="' + U.esc(det.contact || '') + '" placeholder="HR +81-00-0000-0000"></div>';
+      h += '</div></details>';
+    })();
+
     h += '<div style="display:flex;gap:10px;flex-wrap:wrap">';
     h += '<button type="button" class="btn btn-ghost btn-sm" id="btnExample">' + U.esc(U.t('s1.loadExample')) + '</button>';
     h += '<button type="button" class="btn btn-ghost btn-sm" id="btnClear">' + U.esc(U.t('s1.clear')) + '</button>';
     h += '</div><p class="hint" style="margin-top:6px">' + U.esc(U.t('s1.example.note')) + '</p>';
     h += '</div>';
 
-    h += '<div class="results-col"><div id="res1"></div></div></div>';
+    h += '<div class="results-col"><div id="res1"></div><div id="healthBox"></div></div></div>';
 
     document.getElementById('stepArea').innerHTML = h;
     U.moneyifyAll(document.getElementById('stepArea'));
@@ -289,6 +336,7 @@
       box.innerHTML = '<div class="panel empty-state">' + U.esc(b.invalid ? U.t('err.tooLarge') : state.blockedOnce ? U.t('s1.baseError') : U.t('r1.empty')) + '</div>';
       if (state.blockedOnce) { var e0i = document.getElementById('i-base'); if (e0i) e0i.classList.add('invalid'); }
       markInvalid(v);
+      renderHealth();
       return;
     }
     var sc = C.scenarios(o);
@@ -332,6 +380,7 @@
     h += '</div>';
     box.innerHTML = h;
     markInvalid(v);
+    renderHealth();
   }
   function chartRow(title, sc, scaleMax) {
     return '<div class="chart-row"><div class="chart-head"><span class="chart-title">' + U.esc(title) + '</span>' +
@@ -345,6 +394,76 @@
     });
     var w = document.getElementById('i-workers');
     if (w) w.classList.toggle('invalid', v.errors.some(function (e) { return e.field === 'workers'; }));
+  }
+
+  // ---------- step 1: offer health check (rule-based, advisory) ----------
+  var HC_SEV = ['critical', 'review', 'info', 'ok'];
+  function renderHealth() {
+    var box = document.getElementById('healthBox');
+    if (!box || typeof MiraiHealth === 'undefined') return;
+    var th = MiraiStore.getHealthThresholds();
+    var r = MiraiHealth.check(doc(), {
+      thresholds: th,
+      arr: selArr(),
+      modes: { housing: imp().housing.mode, transport: imp().transport.mode },
+      oncostPct: imp().oncostPct, marginalPct: imp().marginalPct
+    });
+    var h = '<div class="panel health-panel">' +
+      '<div class="health-head"><p class="panel-title">' + U.esc(U.t('hc.title')) +
+      ' <span class="hc-counts">' +
+      (r.counts.critical ? '<span class="hc-chip critical">' + r.counts.critical + ' ' + U.esc(U.t('hc.critical')) + '</span>' : '') +
+      (r.counts.review ? '<span class="hc-chip review">' + r.counts.review + ' ' + U.esc(U.t('hc.review')) + '</span>' : '') +
+      (r.counts.info ? '<span class="hc-chip info">' + r.counts.info + ' ' + U.esc(U.t('hc.info')) + '</span>' : '') +
+      '<span class="hc-chip ok">' + r.counts.ok + ' ' + U.esc(U.t('hc.ok')) + '</span></span></p></div>' +
+      '<p class="muted small" style="margin-bottom:10px">' + U.esc(U.t('hc.note')) + '</p>';
+
+    HC_SEV.forEach(function (sev) {
+      var items = r.findings.filter(function (f) { return f.sev === sev; });
+      if (!items.length) return;
+      items.forEach(function (f) {
+        h += '<div class="hc-item ' + sev + '"><span class="hc-dot"></span><div class="hc-body">' +
+          '<p class="hc-title">' + U.esc(U.tp('hc.' + f.id + '.title', f.vars)) + '</p>' +
+          '<p class="hc-why">' + U.esc(U.tp('hc.' + f.id + '.why', f.vars)) + '</p>' +
+          (f.field ? '<button type="button" class="btn btn-ghost btn-sm hc-goto" data-hc-field="' + f.step + '|' + f.field + '">' + U.esc(U.t('hc.goto')) + '</button>' : '') +
+          '</div></div>';
+      });
+    });
+
+    h += '<details class="adv hc-th"><summary>' + U.esc(U.t('hc.thresholdTitle')) + '</summary><div>' +
+      '<div class="field-row-3">' +
+      '<div class="field"><label for="hc-otShare">' + U.esc(U.t('hc.otShare')) + '</label><input type="text" inputmode="decimal" id="hc-otShare" value="' + th.otShare + '"></div>' +
+      '<div class="field"><label for="hc-housingShare">' + U.esc(U.t('hc.housingShare')) + '</label><input type="text" inputmode="decimal" id="hc-housingShare" value="' + th.housingShare + '"></div>' +
+      '<div class="field"><label for="hc-transportAbs">' + U.esc(U.t('hc.transportAbs')) + '</label><input type="text" inputmode="decimal" id="hc-transportAbs" value="' + th.transportAbs + '"></div>' +
+      '</div><div style="display:flex;gap:8px">' +
+      '<button type="button" class="btn btn-sm" id="hcApply">' + U.esc(U.t('hc.saveTh')) + '</button>' +
+      '<button type="button" class="btn btn-ghost btn-sm" id="hcReset">' + U.esc(U.t('hc.resetTh')) + '</button></div>' +
+      '<p class="hint" style="margin-top:6px">' + U.esc(U.t('hc.thresholdNote')) + '</p></div></details>';
+    h += '</div>';
+    box.innerHTML = h;
+
+    box.querySelectorAll('[data-hc-field]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var parts = b.getAttribute('data-hc-field').split('|');
+        var step = +parts[0], field = parts[1];
+        if (state.step !== step) go(step);
+        // after go(), reveal parent details if collapsed before focusing
+        var el = document.getElementById('i-' + field) || document.getElementById('i-det-' + field);
+        if (el) {
+          var det = el.closest('details'); if (det && !det.open) det.open = true;
+          el.focus();
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      });
+    });
+    var ap = box.querySelector('#hcApply');
+    if (ap) ap.addEventListener('click', function () {
+      var v = function (id, fb) { var n = parseFloat((box.querySelector('#' + id).value || '').replace(/[,s]/g, '')); return isFinite(n) && n >= 0 ? n : fb; };
+      MiraiStore.setHealthThresholds({ otShare: v('hc-otShare', th.otShare), housingShare: v('hc-housingShare', th.housingShare), transportAbs: v('hc-transportAbs', th.transportAbs) });
+      U.toast(U.t('toast.saved'));
+      renderHealth();
+    });
+    var rz = box.querySelector('#hcReset');
+    if (rz) rz.addEventListener('click', function () { MiraiStore.resetHealthThresholds(); renderHealth(); });
   }
 
   // ---------- step 2 (form) ----------
@@ -367,7 +486,9 @@
     h += '<h2 style="margin-bottom:14px">' + U.esc(U.t('s2.title')) + '</h2><p class="muted small" style="margin-bottom:18px">' + U.esc(U.t('s2.sub')) + '</p>';
 
     h += '<div class="field"><label for="i-budget">' + U.esc(U.t('s2.budget')) + '</label>' +
-      '<div class="money"><span class="yen">¥</span><input type="text" inputmode="numeric" data-money id="i-budget" value="' + U.esc(im.budget) + '" placeholder="25,000"></div></div>';
+      '<div class="money"><span class="yen">¥</span><input type="text" inputmode="numeric" data-money id="i-budget" value="' + U.esc(im.budget) + '" placeholder="25,000"></div>' +
+      '<input type="range" class="budget-slider" id="i-budget-slider" min="0" max="60000" step="1000" value="' + U.esc((+String(im.budget).replace(/[^0-9]/g, '') || 0)) + '" aria-label="' + U.esc(U.t('s2.budgetSlider')) + '">' +
+      '<p class="hint">' + U.esc(U.t('s2.budgetSliderNote')) + '</p></div>';
 
     h += '<div class="field"><label for="i-workers">' + U.esc(U.t('s2.workers')) + '</label>' +
       '<input type="text" inputmode="numeric" id="i-workers" value="' + U.esc(im.workers || '1') + '" placeholder="1">' +
@@ -386,16 +507,40 @@
     h += '<div class="field"><label for="i-marginal">' + U.esc(U.t('adv.marginal')) + '</label>' +
       '<div class="money"><input type="text" inputmode="decimal" id="i-marginal" value="' + U.esc(im.marginalPct) + '" placeholder="18"><span class="yen">%</span></div>' +
       '<p class="hint">' + U.esc(U.t('adv.marginalHint')) + '</p></div>';
+    h += '<div class="field"><label for="sel-precision">' + U.esc(U.t('adv.precision')) + '</label>' +
+      '<select id="sel-precision">' +
+      '<option value="1000"' + ((im.precision || '1000') === '1000' ? ' selected' : '') + '>¥1,000</option>' +
+      '<option value="500"' + (im.precision === '500' ? ' selected' : '') + '>¥500</option>' +
+      '<option value="100"' + (im.precision === '100' ? ' selected' : '') + '>¥100</option>' +
+      '<option value="5000"' + (im.precision === '5000' ? ' selected' : '') + '>¥5,000</option></select>' +
+      '<p class="hint">' + U.esc(U.t('adv.precisionHint')) + '</p></div>';
     h += '<div class="field"><label for="i-replacement">' + U.esc(U.t('adv.replacement')) + '</label>' +
       '<div class="money"><span class="yen">¥</span><input type="text" inputmode="numeric" data-money id="i-replacement" value="' + U.esc(im.replacementCost) + '" placeholder="900,000"></div>' +
       '<p class="hint">' + U.esc(U.t('adv.replacementHint')) + '</p></div>';
     h += '</div></details>';
     h += '</div>';
 
-    h += '<div class="results-col"><div id="res2"></div><div id="cmpBox"></div></div></div>';
+    h += '<div class="results-col"><div id="res2"></div><div id="scnBox"></div><div id="cmpBox"></div><div id="frontierBox"></div></div></div>';
     document.getElementById('stepArea').innerHTML = h;
     U.moneyifyAll(document.getElementById('stepArea'));
     wireInputs('stepArea');
+    // budget field <-> slider coupling (real-time recalculation either way)
+    var bf = document.getElementById('i-budget'), bs = document.getElementById('i-budget-slider');
+    if (bf && bs) {
+      bs.addEventListener('input', function () {
+        bf.value = (+bs.value).toLocaleString('en-US');
+        state.optionCards = null; renderRes2();
+        var b2 = document.getElementById('i-budget'); // renderRes2 rebuilds the DOM
+        bs = document.getElementById('i-budget-slider');
+      });
+      bf.addEventListener('input', function () {
+        var p = C.parseField(bf.value);
+        if (p.provided && !p.invalid) {
+          bs.max = Math.max(60000, Math.ceil(p.value / 10000) * 10000);
+          bs.value = Math.min(p.value, bs.max);
+        }
+      });
+    }
     state.optionCards = null;
     renderRes2();
   }
@@ -413,7 +558,7 @@
   function computeCards() {
     var o = parsed(), b = budgetVal();
     if (!b.provided || b.value <= 0) return { cards: [], res: null };
-    var res = C.optimize(o, b.value, avail(), opts());
+    var res = C.optimize(o, b.value, avail(), opts(), { precision: +imp().precision || 1000 });
     var cards = res.options.slice();
     var sel = selArr();
     if (sel) {
@@ -451,7 +596,7 @@
     // computeCards() returns { cards, res } and caches the array. Normalize once.
     var cached = state.optionCards ? null : computeCards();
     var cards = state.optionCards || cached.cards;
-    var res = (cached && cached.res) || C.optimize(o, bv.value, avail(), opts());
+    var res = (cached && cached.res) || C.optimize(o, bv.value, avail(), opts(), { precision: +imp().precision || 1000 });
 
     var h = '<p class="options-head">' + U.esc(U.t('opt.title')) + '</p>';
     if (res && !res.rankable) {
@@ -491,18 +636,70 @@
         '<p class="budget-label' + (over ? ' over' : '') + '">' + U.esc(U.fmtYen(Math.round(op.employer.perMonth))) + ' / ' + U.esc(U.fmtYen(bv.value)) + ' ' + U.esc(U.t('opt.budgetUsed')) +
         (over ? ' · ' + U.esc(U.tp('opt.over', { x: U.fmtYen(Math.round(op.employer.perMonth - bv.value)) })) : ' · ' + U.esc(U.tp('opt.remaining', { x: U.fmtYen(Math.round(remaining)) }))) + '</p>';
 
+      if (op.employer.perMonth > 0 || op.worker.perMonth > 0) h += allocBar(op);
+      h += effHTML(op) + benchHTML(op, res) + bindsHTML(op, res) + workforceLine(op);
+
       h += '<div class="option-edit"><div class="edit-row">' +
         editIn(idx, 'salary', 's2.raise', op.salary) +
         editIn(idx, 'housing', 's2.housingSub', op.housing) +
         editIn(idx, 'transport', 's2.transportSub', op.transport) +
-        '</div><div class="option-actions"><button type="button" class="btn ' + (isSel ? 'btn-ghost' : 'btn-primary') + ' btn-sm" data-sel="' + idx + '">' + U.esc(isSel ? U.t('opt.selected') : U.t('opt.select')) + '</button></div></div>';
+        '</div><div class="option-actions"><button type="button" class="btn ' + (isSel ? 'btn-ghost' : 'btn-primary') + ' btn-sm" data-sel="' + idx + '">' + U.esc(isSel ? U.t('opt.selected') : U.t('opt.select')) + '</button>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-ssc="' + idx + '">' + U.esc(U.t('opt.saveScn')) + '</button></div></div>';
       h += '</div>';
     });
 
+    if (res && res.step) h += '<p class="hint" style="margin-top:4px">' + U.esc(U.tp('opt.stepNote', { x: U.fmtNum(res.step) })) + '</p>';
     box.innerHTML = h;
     wireOptions(cards, res);
     U.moneyifyAll(box);
+    renderScn();
     renderCompare();
+    renderFrontier();
+  }
+
+  // Efficiency chip: yen of estimated worker benefit per yen of employer cost.
+  function effHTML(op) {
+    var eff = C.efficiency(op.worker.perMonth, op.employer.perMonth);
+    if (eff == null) return '<p class="opt-parts opt-eff">' + U.esc(U.t('opt.effZero')) + '</p>';
+    return '<p class="opt-parts opt-eff">' + U.esc(U.tp('opt.eff', { v: eff.toFixed(2) })) + '</p>';
+  }
+  // Delta vs the salary-only benchmark under the same budget.
+  function benchHTML(op, res) {
+    if (!res || !res.benchmark || !res.benchmark.worker) return '';
+    var base = res.benchmark.worker.perMonth;
+    var d = op.worker.perMonth - base;
+    var cls = d > 1e-9 ? ' good' : d < -1e-9 ? ' bad' : '';
+    return '<p class="opt-parts opt-bench"><span class="' + cls.trim() + '">' + U.esc(U.tp('opt.vsBench', { x: U.fmtYenSigned(Math.round(d)) })) + '</span></p>';
+  }
+  // Which constraints hold this arrangement back (plain-language).
+  function bindsHTML(op, res) {
+    if (!res || !op.binds || !op.binds.length || !res.levers) return '';
+    var L = res.levers, bits = [];
+    op.binds.forEach(function (b) {
+      if (b === 'salary') bits.push(U.tp('opt.bind.salaryMax', { x: U.fmtYen(L.salary.cap) }));
+      else if (b === 'housing') bits.push(U.tp(L.housing.expense <= L.housing.max ? 'opt.bind.expenseH' : 'opt.bind.maxH', { x: U.fmtYen(Math.min(L.housing.cap, L.housing.expense, L.housing.max)) }));
+      else if (b === 'transport') bits.push(U.tp(L.transport.expense <= L.transport.max ? 'opt.bind.expenseT' : 'opt.bind.maxT', { x: U.fmtYen(Math.min(L.transport.cap, L.transport.expense, L.transport.max)) }));
+      else if (b === 'budget') bits.push(U.t('opt.bind.budget'));
+    });
+    return bits.length ? '<p class="opt-parts opt-binds">' + U.esc(U.t('opt.bindTitle') + ' ' + bits.join(' · ')) + '</p>' : '';
+  }
+  // Employer-allocation stacked bar: raise / contributions / housing / transport.
+  function allocBar(op) {
+    var e = op.employer, parts = [
+      ['al-salary', e.salary], ['al-oncost', e.employerContribution],
+      ['al-housing', e.perMonth ? (e.supports - 0 && op.housing) : 0], ['al-transport', op.transport]
+    ].filter(function (p) { return p[1] > 0; });
+    var tot = Math.max(1, e.perMonth);
+    var h = '<div class="alloc-bar" role="img" aria-label="' + U.esc(U.t('opt.allocTitle')) + '">';
+    parts.forEach(function (p) {
+      h += '<span class="' + p[0] + '" style="width:' + (p[1] / tot * 100).toFixed(2) + '%" title="' + U.esc(U.fmtYen(Math.round(p[1]))) + '"></span>';
+    });
+    return h + '</div>';
+  }
+  function workforceLine(op) {
+    var n = workersN();
+    if (n <= 1) return '';
+    return '<p class="opt-parts opt-wf">' + U.esc(U.tp('opt.workforceLine', { n: n, m: U.fmtYen(Math.round(op.employer.perMonth * n)), y: U.fmtYen(Math.round(op.employer.perYear * n)) })) + '</p>';
   }
 
   function suppCapNote(op) {
@@ -529,6 +726,9 @@
         state.optionCards = null;
         renderRes2();
       });
+    });
+    document.querySelectorAll('[data-ssc]').forEach(function (btn) {
+      btn.addEventListener('click', function () { saveScenarioDialog(cards[+btn.getAttribute('data-ssc')]); });
     });
     document.querySelectorAll('[data-ek]').forEach(function (inp) {
       inp.addEventListener('input', function () {
@@ -613,8 +813,11 @@
     else {
       var retParts = U.tp('retention.line', { a: U.fmtYen(ret.annualAddComp), n: n, k: '\u0001', rc: U.fmtYen(ret.replacementCost) }).split('\u0001');
       h += '<p class="v">' + U.esc(retParts[0]) + '<strong>' + ret.avoid + '</strong>' + U.esc(retParts[1] || '') + '</p>';
+      if (n > 0 && ret.avoid > n) h += '<p class="n" style="color:var(--warn)">' + U.esc(U.tp('retention.capNote', { k: ret.avoid, n: n })) + '</p>';
     }
     h += '<p class="n">' + U.esc(U.t('retention.note')) + '</p></div>';
+
+    h += sensHTML(o, arr);
 
     var warns = [];
     if (res.employerCost.oncostMissing) warns.push({ cls: '', txt: U.t('adv.oncostHint') });
@@ -625,10 +828,256 @@
     wrap.innerHTML = h;
   }
 
+  // ---------- step 2: scenarios (saved arrangements on this offer) ----------
+  function scnArrOf(sc) { var a = sc.arr || {}; return { salary: +a.salary || 0, housing: +a.housing || 0, transport: +a.transport || 0 }; }
+  function scnCalc(sc, o) {
+    return C.applyArrangement(o, scnArrOf(sc), {
+      housing: { mode: (sc.modes && sc.modes.housing) || imp().housing.mode },
+      transport: { mode: (sc.modes && sc.modes.transport) || imp().transport.mode },
+      oncostPct: C.parseField(sc.oncostPct || imp().oncostPct),
+      marginalPct: C.parseField(sc.marginalPct || imp().marginalPct)
+    });
+  }
+
+  function saveScenarioDialog(op) {
+    var im = imp();
+    var ov = document.createElement('div');
+    ov.className = 'modal-ov';
+    ov.innerHTML = '<div class="modal" role="dialog" aria-modal="true">' +
+      '<div class="field"><label for="scnName">' + U.esc(U.t('scn.nameLabel')) + '</label>' +
+      '<input id="scnName" type="text" maxlength="60" value="' + U.esc((op.name && OPT_NAME[op.name] ? U.t(OPT_NAME[op.name]) : U.t('opt.custom'))) + '"></div>' +
+      '<div class="field"><label for="scnNotes">' + U.esc(U.t('scn.notesLabel')) + '</label>' +
+      '<textarea id="scnNotes" rows="2" maxlength="300" placeholder="' + U.esc(U.t('scn.notesPh')) + '"></textarea></div>' +
+      '<div class="modal-actions"><button type="button" class="btn btn-ghost" data-x>' + U.esc(U.t('c.cancel')) + '</button>' +
+      '<button type="button" class="btn btn-primary" data-y>' + U.esc(U.t('c.save')) + '</button></div></div>';
+    document.body.appendChild(ov);
+    var nm = ov.querySelector('#scnName'); nm.focus(); nm.select();
+    ov.querySelector('[data-x]').addEventListener('click', function () { ov.remove(); });
+    ov.querySelector('[data-y]').addEventListener('click', function () {
+      var sc = MiraiStore.createScenario(doc().id, {
+        name: nm.value, notes: ov.querySelector('#scnNotes').value,
+        budget: im.budget, arr: { salary: op.salary, housing: op.housing, transport: op.transport },
+        oncostPct: im.oncostPct, marginalPct: im.marginalPct,
+        workers: im.workers, replacementCost: im.replacementCost,
+        modes: { housing: im.housing.mode, transport: im.transport.mode },
+        source: op.name || 'custom'
+      });
+      ov.remove();
+      if (sc) { U.toast(U.t('toast.scenarioSaved')); renderRes2(); }
+    });
+  }
+
+  function renderScn() {
+    var box = document.getElementById('scnBox');
+    if (!box) return;
+    if (kind !== 'offer' || !doc().scenarios) { box.innerHTML = ''; return; }
+    var o = parsed();
+    var list = doc().scenarios || [];
+    var baseline = o.base.provided ? C.scenarios(o) : null;
+
+    var h = '<div class="panel"><p class="panel-title">' + U.esc(U.t('scn.title')) + (list.length ? ' <span class="muted">(' + list.length + ')</span>' : '') + '</p>';
+    if (!list.length) {
+      h += '<div class="empty-state">' + U.esc(U.t('scn.empty')) + '</div></div>';
+      box.innerHTML = h; return;
+    }
+    h += '<p class="muted small" style="margin-bottom:10px">' + U.esc(U.t('scn.sub')) + '</p>';
+
+    list.forEach(function (sc) {
+      var a = scnArrOf(sc);
+      var chips = [];
+      if (a.salary > 0) chips.push(U.tp('cmp.delta.base', { x: U.fmtYen(a.salary) }));
+      if (a.housing > 0) chips.push(U.tp('cmp.delta.housing', { x: U.fmtYen(a.housing) }));
+      if (a.transport > 0) chips.push(U.tp('cmp.delta.transport', { x: U.fmtYen(a.transport) }));
+      h += '<div class="scn-row' + (sc.preferred ? ' preferred' : '') + '">' +
+        '<label class="scn-pref" title="' + U.esc(U.t('scn.preferred')) + '"><input type="checkbox" data-pref="' + sc.id + '"' + (sc.preferred ? ' checked' : '') + '><span>' + U.esc(U.t('scn.preferred')) + '</span></label>' +
+        '<div class="scn-main"><strong>' + U.esc(sc.name) + '</strong>' +
+        '<div class="scn-meta"><span>' + U.esc(U.tp('dash.updatedAt', { date: U.fmtDate(sc.updatedAt, U.getLang()) })) + '</span>' +
+        (String(sc.budget).replace(/[^0-9]/g, '') ? '<span>' + U.esc(U.tp('scn.budget', { x: U.fmtNum(+String(sc.budget).replace(/[^0-9]/g, '')) })) + '</span>' : '') +
+        '</div>' +
+        '<div class="delta-chips">' + (chips.length ? chips.map(function (c) { return '<span class="delta-chip">' + U.esc(c) + '</span>'; }).join('') : '<span class="muted small">-</span>') + '</div>' +
+        (sc.notes ? '<p class="scn-notes">' + U.esc(sc.notes) + '</p>' : '') +
+        '</div>' +
+        '<div class="offer-actions">' +
+        '<button type="button" class="btn btn-sm" data-use="' + sc.id + '">' + U.esc(U.t('scn.use')) + '</button>' +
+        '<button type="button" class="btn btn-sm btn-ghost" data-ren="' + sc.id + '" title="' + U.esc(U.t('c.rename')) + '">' + U.icon('edit') + '</button>' +
+        '<button type="button" class="btn btn-sm btn-ghost" data-notes="' + sc.id + '" title="' + U.esc(U.t('scn.notesLabel')) + '">' + U.icon('doc') + '</button>' +
+        '<button type="button" class="btn btn-sm btn-ghost" data-dup="' + sc.id + '" title="' + U.esc(U.t('c.duplicate')) + '">' + U.icon('copy') + '</button>' +
+        '<button type="button" class="btn btn-sm btn-ghost" data-del="' + sc.id + '" title="' + U.esc(U.t('c.delete')) + '">' + U.icon('trash') + '</button>' +
+        '</div></div>';
+    });
+
+    // scenario comparison (baseline preserved as first column; common bar scale)
+    if (o.base.provided) {
+      h += '<p class="panel-title" style="margin-top:12px">' + U.esc(U.t('scn.compare')) + '</p>';
+      var cols = [{ id: '_baseline', name: U.t('scn.baseWorker'), base: true }].concat(list);
+      function metric(c) {
+        if (c.base) return { gainM: 0, gainY: 0, costM: 0, wfY: 0, wfN: 0, eff: null, avoidTxt: '-', remN: baseline ? baseline.withoutOT.remaining : 0 };
+        var res2 = scnCalc(c, o);
+        var w = Math.max(1, parseInt(String(c.workers || '1').replace(/[^0-9]/g, ''), 10) || 1);
+        var ret = C.retention(res2.employerCost.perYear * w, c.replacementCost);
+        return { gainM: res2.workerGain.perMonth, gainY: res2.workerGain.perYear,
+          costM: res2.employerCost.perMonth, wfY: res2.employerCost.perYear * w, wfN: w,
+          eff: C.efficiency(res2.workerGain.perMonth, res2.employerCost.perMonth),
+          avoidTxt: ret.computable ? String(ret.avoid) : '-',
+          remN: res2.proposed.withoutOT.remaining };
+      }
+      var ms = cols.map(metric);
+      var maxGain = Math.max.apply(null, ms.map(function (m) { return Math.max(0, m.gainM); }).concat([1]));
+      function row(label, fn) {
+        var out = '<div class="xcell metric">' + U.esc(label) + '</div>';
+        ms.forEach(function (m) { out += '<div class="xcell">' + fn(m) + '</div>'; });
+        return out;
+      }
+      var tbl = '<div class="xscroll"><div class="xgrid" style="grid-template-columns: 150px repeat(' + cols.length + ', minmax(140px, 1fr))">';
+      tbl += '<div class="xcell head"></div>';
+      cols.forEach(function (c) {
+        tbl += '<div class="xcell head">' + U.esc(c.name) + (c.preferred ? ' <span class="status-badge st-ready">' + U.esc(U.t('scn.preferred')) + '</span>' : '') + '</div>';
+      });
+      tbl += row(U.t('scn.colGain'), function (m) {
+        return '<span class="v' + (m.gainM > 0 ? ' good' : '') + '">' + (m.gainM > 0 ? U.esc(U.fmtYenSigned(Math.round(m.gainM))) : '-') + '</span>' +
+          '<div class="xbar"><span style="width:' + Math.min(100, Math.max(0, m.gainM) / maxGain * 100).toFixed(1) + '%"></span></div>';
+      });
+      tbl += row(U.t('scn.colGainY'), function (m) { return '<span class="v">' + (m.gainY > 0 ? U.esc(U.fmtYenSigned(Math.round(m.gainY))) : '-') + '</span>'; });
+      tbl += row(U.t('scn.colCost'), function (m) { return '<span class="v">' + (m.costM > 0 ? '+' + U.esc(U.fmtYen(Math.round(m.costM))) : '-') + '</span>'; });
+      tbl += row(U.t('scn.colWf'), function (m) { return '<span class="v">' + (m.wfY > 0 ? '+' + U.esc(U.fmtYen(Math.round(m.wfY))) + ' <small class="muted">(' + m.wfN + ')</small>' : '-') + '</span>'; });
+      tbl += row(U.t('scn.colEff'), function (m) { return '<span class="v">' + (m.eff == null ? '-' : m.eff.toFixed(2)) + '</span>'; });
+      tbl += row(U.t('scn.colBreakEven'), function (m) { return '<span class="v">' + U.esc(m.avoidTxt) + '</span>'; });
+      tbl += row(U.t('chart.withoutOT'), function (m) { return '<span class="v"' + (m.remN < 0 ? ' style="color:var(--bad)"' : '') + '>' + U.esc(U.fmtYen(Math.round(m.remN))) + '</span>'; });
+      tbl += '</div></div>';
+      h += tbl + '<p class="hint" style="margin-top:6px">' + U.esc(U.t('scn.compareNote')) + '</p>';
+    }
+    h += '</div>';
+    box.innerHTML = h;
+
+    box.querySelectorAll('[data-pref]').forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        MiraiStore.setPreferredScenario(doc().id, cb.checked ? cb.getAttribute('data-pref') : null);
+        renderRes2();
+      });
+    });
+    box.querySelectorAll('[data-use]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var sc = MiraiStore.getScenario(doc().id, b.getAttribute('data-use'));
+        if (!sc) return;
+        var a = scnArrOf(sc);
+        persist(function (d) {
+          d.improvement.selected = { salary: a.salary, housing: a.housing, transport: a.transport, source: 'scenario:' + sc.id };
+          if (String(sc.budget || '') !== '') d.improvement.budget = String(sc.budget);
+        });
+        state.optionCards = null;
+        U.toast(U.t('scn.usedNote'));
+        renderAll();
+      });
+    });
+    box.querySelectorAll('[data-dup]').forEach(function (b) {
+      b.addEventListener('click', function () { MiraiStore.duplicateScenario(doc().id, b.getAttribute('data-dup')); renderRes2(); });
+    });
+    box.querySelectorAll('[data-del]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var sc = MiraiStore.getScenario(doc().id, b.getAttribute('data-del'));
+        U.confirmDialog(U.tp('scn.confirmDel', { name: sc ? sc.name : '-' }), U.t('c.delete'), function () {
+          MiraiStore.removeScenario(doc().id, b.getAttribute('data-del'));
+          U.toast(U.t('toast.deleted')); renderRes2();
+        });
+      });
+    });
+    box.querySelectorAll('[data-ren]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var sc = MiraiStore.getScenario(doc().id, b.getAttribute('data-ren'));
+        if (!sc) return;
+        textDialog(U.t('c.rename'), sc.name, function (v) {
+          if (v) MiraiStore.updateScenario(doc().id, sc.id, { name: v });
+          U.toast(U.t('toast.saved')); renderRes2();
+        });
+      });
+    });
+    box.querySelectorAll('[data-notes]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var sc = MiraiStore.getScenario(doc().id, b.getAttribute('data-notes'));
+        if (!sc) return;
+        textDialog(U.t('scn.notesLabel'), sc.notes || '', function (v) {
+          MiraiStore.updateScenario(doc().id, sc.id, { notes: v });
+          U.toast(U.t('toast.saved')); renderRes2();
+        }, true);
+      });
+    });
+  }
+
+  function textDialog(title, initial, onSave, multiline) {
+    var ov = document.createElement('div');
+    ov.className = 'modal-ov';
+    ov.innerHTML = '<div class="modal" role="dialog" aria-modal="true">' +
+      '<div class="field"><label for="tdIn">' + U.esc(title) + '</label>' +
+      (multiline ? '<textarea id="tdIn" rows="3" maxlength="300">' + U.esc(initial || '') + '</textarea>'
+                 : '<input id="tdIn" type="text" maxlength="60" value="' + U.esc(initial || '') + '">') + '</div>' +
+      '<div class="modal-actions"><button type="button" class="btn btn-ghost" data-x>' + U.esc(U.t('c.cancel')) + '</button>' +
+      '<button type="button" class="btn btn-primary" data-y>' + U.esc(U.t('c.save')) + '</button></div></div>';
+    document.body.appendChild(ov);
+    var inp = ov.querySelector('#tdIn'); inp.focus();
+    ov.querySelector('[data-x]').addEventListener('click', function () { ov.remove(); });
+    ov.querySelector('[data-y]').addEventListener('click', function () { onSave(inp.value.trim()); ov.remove(); });
+  }
+
+  // ---------- step 2: compensation frontier (budget planning) ----------
+  function renderFrontier() {
+    var box = document.getElementById('frontierBox');
+    if (!box) return;
+    var o = parsed();
+    if (!o.base.provided || o.base.value <= 0) { box.innerHTML = ''; return; }
+    var im = imp();
+    var anyLever = ['salary', 'housing', 'transport'].some(function (k) { return im[k].enabled && (+C.parseField(im[k].max).value || 0) > 0; });
+    if (!anyLever) { box.innerHTML = ''; return; }
+    var bv = budgetVal();
+    var points = [5000, 10000, 15000, 20000, 25000, 30000, 40000];
+    if (bv.provided && bv.value > 0 && points.indexOf(Math.round(bv.value / 1000) * 1000) < 0) {
+      points.push(Math.round(bv.value / 1000) * 1000);
+      points.sort(function (a, b2) { return a - b2; });
+    }
+    var rows = C.frontier(o, avail(), opts(), points);
+    var maxV = Math.max.apply(null, rows.map(function (r) { return r.optimized; }).concat([1]));
+    var h = '<div class="panel"><p class="panel-title">' + U.esc(U.t('fr.title')) + '</p>' +
+      '<p class="muted small" style="margin-bottom:10px">' + U.esc(U.t('fr.sub')) + '</p>';
+    h += '<div class="xscroll"><table class="fr-table"><thead><tr>' +
+      '<th>' + U.esc(U.t('fr.budget')) + '</th><th>' + U.esc(U.t('fr.salaryOnly')) + '</th>' +
+      '<th>' + U.esc(U.t('fr.optimized')) + '</th><th>' + U.esc(U.t('fr.diff')) + '</th></tr></thead><tbody>';
+    rows.forEach(function (r) {
+      var cur = bv.provided && Math.abs(r.budget - bv.value) < 1;
+      h += '<tr' + (cur ? ' class="fr-current"' : '') + '>' +
+        '<td>' + U.esc(U.fmtYen(r.budget)) + (cur ? ' <span class="status-badge st-ready">' + U.esc(U.t('fr.currentMark')) + '</span>' : '') + '</td>' +
+        '<td>' + U.esc(U.fmtYen(Math.round(r.salaryOnly))) + '</td>' +
+        '<td><span class="good">' + U.esc(U.fmtYen(Math.round(r.optimized))) + '</span>' +
+        '<div class="xbar fr-bar"><span style="width:' + (r.optimized / maxV * 100).toFixed(1) + '%"></span></div></td>' +
+        '<td class="' + (r.diff > 1e-9 ? 'good' : '') + '">' + (r.diff > 1e-9 ? '+' + U.esc(U.fmtYen(Math.round(r.diff))) : '±0') + '</td></tr>';
+    });
+    h += '</tbody></table></div>' +
+      '<p class="hint" style="margin-top:6px">' + U.esc(U.t('fr.caption')) + '</p></div>';
+    box.innerHTML = h;
+  }
+
+  // ---------- step 2: sensitivity of the selected arrangement ----------
+  function sensHTML(o, arr) {
+    if (!arr) return '';
+    var sen = C.sensitivity(o, arr, {
+      housing: { mode: imp().housing.mode }, transport: { mode: imp().transport.mode },
+      oncostPct: opts().oncostPct, marginalPct: opts().marginalPct
+    }, 5);
+    var h = '<div class="sens-box"><p class="k">' + U.esc(U.t('sens.title')) + '</p>';
+    h += '<div class="sens-grid">';
+    sen.points.forEach(function (p) {
+      var isBase = Math.abs(p.rate - sen.baseRate) < 1e-9;
+      h += '<div class="sens-cell' + (isBase ? ' base' : '') + '">' +
+        '<p class="r">' + U.esc(U.tp('sens.rateLabel', { rate: U.fmtPct(p.rate) })) + (isBase ? ' <span class="muted small">' + U.esc(U.t('sens.baseCol')) + '</span>' : '') + '</p>' +
+        '<p class="v good">' + U.esc(U.fmtYenSigned(Math.round(p.workerGainMo))) + U.esc(U.t('opt.pm')) + '</p>' +
+        '<p class="sub">' + U.esc(U.fmtYen(Math.round(p.remainingN))) + ' / ' + U.esc(U.fmtYen(Math.round(p.remainingW))) + '</p></div>';
+    });
+    h += '</div><p class="n">' + U.esc(U.tp('sens.note', { src: U.t(sen.baseSource === 'entered' ? 'r1.assume.marginal.entered' : 'r1.assume.marginal.effective') })) + '</p></div>';
+    return h;
+  }
+
   // ---------- step 3 ----------
   function summaryModelDoc() {
     var d = doc();
-    return S.model({ inputs: d.inputs, improvement: d.improvement, meta: { company: d.company, job: d.job, location: d.location }, status: d.status }, state.mode);
+    return S.model({ inputs: d.inputs, improvement: d.improvement, meta: { company: d.company, job: d.job, location: d.location }, status: d.status, details: d.details || {} }, state.mode);
   }
 
   function renderStep3() {

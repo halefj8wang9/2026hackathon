@@ -26,7 +26,7 @@ async function ev(cdp, fn) {
   return r.result.value;
 }
 
-const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=9226', '--no-first-run', '--disable-gpu', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
+const chrome = spawn(CHROME, ['--headless=new', '--disable-application-cache', '--disk-cache-size=1', '--remote-debugging-port=9226', '--no-first-run', '--disable-gpu', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
 let tab = null;
 for (let i = 0; i < 20; i++) { try { tab = await (await fetch('http://127.0.0.1:9226/json/new?about:blank', { method: 'PUT' })).json(); break; } catch (e) { await sleep(500); } }
 if (!tab) { console.log('no chrome'); chrome.kill(); process.exit(1); }
