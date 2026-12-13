@@ -5,7 +5,7 @@
   var id = new URLSearchParams(location.search).get('id');
   function esc(x) { return U.esc(x); }
   function header(langBtns) {
-    return '<div class="worker-topbar"><a class="slogo" href="index.html"><span class="brand-mark">MIRAI</span><span class="brand-tag"> Insights</span></a>' +
+    return '<div class="worker-topbar"><a class="slogo" href="../index.html"><span class="brand-mark">MIRAI</span><span class="brand-tag"> Insights</span></a>' +
       '<div class="lang-switch" role="group">' + langBtns + '</div></div>';
   }
   function langBtns() {
