@@ -1,0 +1,69 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MIRAI — For workers</title>
+<meta name="description" content="View your employment offer summary in Japanese, English or Indonesian.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26' font-weight='bold' font-family='Arial'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body class="worker-landing-body">
+<div class="worker-page">
+  <div class="worker-topbar">
+    <a class="slogo" href="../index.html"><span class="brand-mark">MIRAI</span></a>
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button type="button" class="lang-btn" data-lang="ja">日本語</button>
+      <button type="button" class="lang-btn" data-lang="en">EN</button>
+      <button type="button" class="lang-btn" data-lang="id">ID</button>
+    </div>
+  </div>
+  <main class="wk-hero">
+    <p class="wk-kicker" data-i18n="wk.kicker"></p>
+    <h1 data-i18n="wk.h1"></h1>
+    <p class="sub" data-i18n="wk.sub"></p>
+    <div class="panel wk-what">
+      <p class="panel-title" data-i18n="wk.whatTitle"></p>
+      <ul class="wk-list">
+        <li data-i18n="wk.li1"></li>
+        <li data-i18n="wk.li2"></li>
+        <li data-i18n="wk.li3"></li>
+        <li data-i18n="wk.li4"></li>
+        <li data-i18n="wk.li5"></li>
+      </ul>
+    </div>
+    <div class="wk-cta">
+      <a class="btn btn-primary btn-lg" href="share.html?id=demo-forklift-nagakute" data-i18n="wk.viewSample"></a>
+      <p class="hint" data-i18n="wk.sampleNote"></p>
+    </div>
+    <div class="panel wk-how">
+      <p class="panel-title" data-i18n="wk.howTitle"></p>
+      <p class="muted small" data-i18n="wk.howBody"></p>
+    </div>
+    <p class="local-note" data-i18n="s3.localNote"></p>
+    <p class="local-note" data-i18n="wk.privacy"></p>
+  </main>
+  <footer class="land-foot" style="margin-top:28px">
+    <p class="muted small"><a href="../index.html">MIRAI</a> — <span data-i18n="land.foot.tag"></span></p>
+    <p class="muted small" style="margin-top:4px" data-i18n="foot.note"></p>
+  </footer>
+</div>
+<script src="../assets/js/i18n.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script>
+(function () {
+  'use strict';
+  var U = MiraiUI;
+  document.querySelectorAll('.lang-btn').forEach(function (b) {
+    b.classList.toggle('active', b.getAttribute('data-lang') === U.getLang());
+    b.addEventListener('click', function () {
+      U.setLang(b.getAttribute('data-lang'));
+      document.querySelectorAll('.lang-btn').forEach(function (x) { x.classList.toggle('active', x === b); });
+      U.applyStatic();
+    });
+  });
+  U.applyStatic();
+})();
+</script>
+</body>
+</html>

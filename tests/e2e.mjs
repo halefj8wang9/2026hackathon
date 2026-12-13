@@ -77,16 +77,16 @@ try {
   const d0 = await ev(cdp, () => ({
     stats: [...document.querySelectorAll('.stat-num')].map(e => e.textContent.trim()),
     labels: [...document.querySelectorAll('.stat-lbl')].map(e => e.textContent.trim()),
-    rows: document.querySelectorAll('.offer-row').length,
+    rows: document.querySelectorAll('[data-open]').length,
     sidebar: !!document.querySelector('.sidebar'),
     newBtn: !!document.querySelector('a[href="app.html"]'),
     banner: document.querySelector('.demo-banner')?.textContent || ''
   }));
   ok(d0.sidebar, 'persistent sidebar present');
-  ok(d0.stats[0] === '4', 'total offers = 4 (seed), got ' + d0.stats[0]);
-  ok(d0.stats[1] === '1', 'draft offers = 1');
-  ok(d0.stats[2] === '21', 'positions covered = 12+3+6 (archived excluded): ' + d0.stats[2]);
-  ok(d0.rows === 4, 'recent offers listed');
+  ok(d0.stats[0] === '5', 'total offers = 5 (seed), got ' + d0.stats[0]);
+  ok(d0.stats[1] === '2', 'draft offers = 2');
+  ok(d0.stats[2] === '30', 'positions covered = 12+3+6+9 (archived excluded): ' + d0.stats[2]);
+  ok(d0.rows === 4, 'recent offers listed (top 4 of 5)');
   ok(d0.newBtn, 'New offer button');
   ok(d0.banner.length > 5, 'clear demo-data labeling');
   await shot(cdp, 'p-02-dashboard.png');
@@ -97,7 +97,7 @@ try {
     const rows = [...document.querySelectorAll('.offer-row')];
     return { count: rows.length, statuses: rows.map(r => r.querySelector('.status-badge')?.textContent.trim()) };
   });
-  ok(o0.count === 4, 'all offers listed');
+  ok(o0.count === 5, 'all offers listed');
   ok(o0.statuses.includes('Draft') && o0.statuses.includes('Ready') && o0.statuses.includes('Shared') && o0.statuses.includes('Archived'), 'all four statuses present');
 
   // search
@@ -112,7 +112,7 @@ try {
   await ev(cdp, () => document.querySelector('[data-status="draft"]').click());
   await sleep(300);
   const o2 = await ev(cdp, () => document.querySelectorAll('.offer-row').length);
-  ok(o2 === 1, 'status filter shows drafts only');
+  ok(o2 === 2, 'status filter shows drafts only (qc + weld)');
   await ev(cdp, () => document.querySelector('[data-status="all"]').click());
   await sleep(200);
 
@@ -120,7 +120,7 @@ try {
   await ev(cdp, () => document.querySelector('[data-act="dup"]').click());
   await sleep(400);
   const o3 = await ev(cdp, () => ({ rows: document.querySelectorAll('.offer-row').length, first: document.querySelector('.offer-row .offer-name a')?.textContent }));
-  ok(o3.rows === 5, 'duplicate adds an offer');
+  ok(o3.rows === 6, 'duplicate adds an offer');
   ok(/\(copy\)/.test(o3.first), 'duplicate marked as copy: ' + o3.first);
   // delete it back with confirm dialog
   await ev(cdp, () => document.querySelector('[data-act="del"]').click());
@@ -134,7 +134,7 @@ try {
   await sleep(400);
   const o5 = await ev(cdp, () => document.querySelectorAll('.offer-row').length);
   ok(/cannot be undone/.test(o4.txt), 'delete confirmation dialog shown');
-  ok(o5 === 4, 'offer deleted after confirm');
+  ok(o5 === 5, 'offer deleted after confirm');
 
   await shot(cdp, 'p-03-offers.png');
 
@@ -339,7 +339,7 @@ try {
   // ============ COMPARE PAGE ============
   await nav(cdp, BASE + '/pages/compare.html');
   const c0 = await ev(cdp, () => document.querySelectorAll('.xpick-chip').length);
-  ok(c0 === 4, 'compare picker lists active offers');
+  ok(c0 === 5, 'compare picker lists all offers');
   // pick two offers
   await ev(cdp, () => {
     const chips = [...document.querySelectorAll('.xpick-chip')];
@@ -406,7 +406,7 @@ try {
     total: +document.querySelector('.stat-num')?.textContent.trim(),
     first: document.querySelector('.offer-row .offer-name a')?.textContent
   }));
-  ok(p9.total === 5, 'new offer persisted (4 seed + 1 from template): ' + p9.total);
+  ok(p9.total === 6, 'new offer persisted (5 seed + 1 from template): ' + p9.total);
 
   // restore seeded state for repeatability & verify base restored semantics
   await nav(cdp, BASE + '/pages/app.html?id=demo-line-toyota');

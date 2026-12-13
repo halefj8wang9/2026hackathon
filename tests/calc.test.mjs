@@ -176,7 +176,7 @@ const db = require('../assets/js/store.js'); // fresh require anyway (same insta
 mem.clear();
 const S2 = require('../assets/js/store.js');
 const seeded = SEED.seed(S2, false);
-ok(seeded === true && S2.raw().offers.length === 4, 'demo seeds 4 offers');
+ok(seeded === true && S2.raw().offers.length === 5, 'demo seeds 5 offers');
 ok(SEED.seed(S2, false) === false, 'seeding is idempotent');
 ok(S2.raw().templates.length === 1, 'demo template seeded');
 

@@ -6,7 +6,7 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var SEED_V = 3;
+  var SEED_V = 4;
   function t(iso) { return iso; }
 
   function sample() {
@@ -24,6 +24,7 @@
           oncostPct: '15', marginalPct: '18',
           selected: null
         },
+        details: { employmentType: 'fullTime', contractPeriod: '', workHours: '168', overtimeHours: '20', fixedOvertimeAllowance: '', bonus: '', companyHousing: false, housingDeduction: '', transportAllowanceActual: '', effectiveDate: '2027-01-05', contact: '' },
         createdAt: t('2026-12-04T02:10:00.000Z'), updatedAt: t('2026-12-11T07:40:00.000Z'),
         sharedAt: null, snapshot: null
       },
@@ -68,6 +69,21 @@
         }
       },
       {
+        id: 'demo-weld-ichinomiya', name: 'Welding crew — Ichinomiya Works',
+        company: 'Owari Fabrication Co.', job: 'Welder', location: 'Ichinomiya, Aichi',
+        status: 'draft',
+        inputs: { base: '180000', overtime: '68000', taxesW: '', insuranceW: '', taxesN: '', insuranceN: '', housing: '62000', utilities: '', transport: '9500' },
+        improvement: {
+          budget: '', workers: '9', replacementCost: '',
+          salary: { enabled: true, max: '18000' },
+          housing: { enabled: true, max: '12000', mode: 'reimb' },
+          transport: { enabled: true, max: '9000', mode: 'reimb' },
+          oncostPct: '', marginalPct: '18', selected: null
+        },
+        createdAt: t('2026-12-08T02:00:00.000Z'), updatedAt: t('2026-12-12T06:30:00.000Z'),
+        sharedAt: null, snapshot: null
+      },
+      {
         id: 'demo-packaging-2025', name: 'Packaging crew — Kasugai Plant (FY2025)',
         company: 'Chubu Auto Components Co.', job: 'Packaging staff', location: 'Kasugai, Aichi',
         status: 'archived',
@@ -101,16 +117,19 @@
     return { offers: offers, templates: templates, compare: [], seededV: SEED_V };
   }
 
-  // Seed once; call again with force for "Reset demo".
+  // Demo reset only ever replaces demo-* entries. Offers and templates the
+  // user created themselves are never touched by seeding or "Reset demo".
   function seed(store, force) {
     var db = store.raw();
-    if (force || db.seededV !== SEED_V) {
-      var s = sample();
-      db.offers = s.offers; db.templates = s.templates; db.compare = s.compare; db.seededV = s.seededV;
-      store.save();
-      return true;
-    }
-    return false;
+    if (!force && db.seededV === SEED_V) return false;
+    var s = sample();
+    function isDemo(x) { return String(x.id).indexOf('demo-') === 0; }
+    db.offers = db.offers.filter(function (o) { return !isDemo(o); }).concat(s.offers);
+    db.templates = db.templates.filter(function (t) { return !isDemo(t); }).concat(s.templates);
+    db.compare = (db.compare || []).filter(function (id) { return db.offers.some(function (o) { return o.id === id; }); });
+    db.seededV = s.seededV;
+    store.save();
+    return true;
   }
 
   return { seed: seed, SEED_V: SEED_V };

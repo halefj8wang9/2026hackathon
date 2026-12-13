@@ -13,7 +13,8 @@ Static, zero-dependency, no build step. All data stays in `localStorage`.
 
 Serve this folder with any static server:
 
-    python -m http.server 8317
+    node serve.mjs       # zero-dependency static server on :8317 (recommended)
+    python -m http.server 8317   # also works on most systems
 
 Then open http://127.0.0.1:8317 (opening `index.html` directly also works).
 The UI defaults to English; Japanese / Bahasa Indonesia switch in the sidebar
@@ -22,9 +23,16 @@ Step 3 and on the worker page.
 
 ## Pages
 
-- `index.html` — landing page: value proposition, live before/after example
-  computed from the built-in demo data, three-step workflow, case-sourced
-  context stats. **Get started** / **Try the demo**.
+- `index.html` — landing page: value proposition, interactive live preview
+  (move the budget, pick a strategy, watch real numbers), workflow, FAQ,
+  case-sourced context stats. Employers → **Get started** / **Try the demo**.
+- `pages/worker.html` — the worker-facing entry page (separate from the
+  employer app): what the summary shows, language switch, sample offer.
+- `pages/share.html?id=` — mobile-first worker view of one offer: company/
+  job/location, base vs estimated overtime, full financial breakdown, income
+  after listed expenses in both overtime scenarios, language switch, copy and
+  A4 PDF. Views are immutable snapshots — later employer edits never change
+  what was shared.
 - `dashboard.html` — employer overview: totals computed from real saved
   offers only (no fake analytics), recently edited offers, New offer.
 - `offers.html` — offer management: search, status filter, sort; view,
@@ -39,10 +47,6 @@ Step 3 and on the worker page.
   employer cost). No automatic "winner" is declared.
 - `templates.html` — reusable offer templates: create from an offer, rename,
   edit, instantiate, delete.
-- `share.html?id=` — mobile-first worker view: company/job/location, base vs
-  estimated overtime, full financial breakdown, income after listed expenses
-  in both overtime scenarios, language switch, copy and A4 PDF. Views are
-  immutable snapshots — later employer edits never change what was shared.
 
 ## Calculation model (all in `calc.js`, deterministic)
 
@@ -70,21 +74,30 @@ Step 3 and on the worker page.
 - Retention calculator: required avoided departures =
   ceil(annual added compensation / replacement cost per worker), with an
   employer-entered replacement cost. Presented strictly as break-even math.
+- Compensation frontier: for each budget level, the best salary-only outcome
+  vs the best overall mix, side by side. Sensitivity analysis: outcomes at
+  the entered deduction rate ±5 points, including whether the recommended
+  arrangement itself changes. Search precision is explicit (¥100–¥5,000 steps).
+- Negative remaining income is displayed exactly (deficits are real data),
+  and the optimizer never exceeds the budget, per-lever maxima, or recorded
+  eligible expenses.
 - Validation rejects invalid, negative and unrealistically large inputs;
   income is floored at zero; zero income shows an empty state. Sharing/export
   is disabled while inputs are invalid.
 
 ## Demo data
 
-Clearly fictional Japanese manufacturing demo set (4 offers incl. draft,
-ready, shared-with-snapshot, archived; 1 template), seeded once on first run.
-**Try the demo** on the landing page restores it, as does **Reset demo data**
-in the sidebar. Local-only: share previews work on this device; there is no
-real link generation, and the app says so.
+Clearly fictional Japanese manufacturing demo set (5 offers incl. one
+deliberately incomplete offer that the health check flags; 1 template),
+seeded once on first run. **Try the demo** and **Reset demo data** only ever
+replace `demo-*` entries — your own offers are preserved. Local-only: share
+previews work on this device; there is no real link generation, and the app
+says so.
 
 ## Tests
 
-- `tests/calc.test.mjs` — 619 unit assertions (`node tests/calc.test.mjs`)
+- `tests/calc.test.mjs` — 1000+ assertions covering the engine, optimizer,
+  store v4 migration, sanitization, health rules (`node tests/calc.test.mjs`)
 - `tests/e2e.mjs` — 73-assertion full-browser journey via headless Chrome
   CDP (`node tests/e2e.mjs`, needs Chrome + the :8317 server)
 - `tests/qa2.mjs` — full-page screenshot capture for visual QA
@@ -96,7 +109,7 @@ Hosted on GitHub Pages: https://halefj8wang9.github.io/2026hackathon/
 ## Layout
 
     index.html                landing page (GitHub Pages entry)
-    pages/                    the app: app / dashboard / offers / compare / templates / share
+    pages/                    the app: app / dashboard / offers / compare / templates / share / worker
     assets/styles.css         design system; responsive; @media print isolates the A4 document
     assets/product-step1.png  product screenshot used on the landing page
     assets/js/

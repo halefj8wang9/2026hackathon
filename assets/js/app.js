@@ -1070,7 +1070,14 @@
         '<p class="v good">' + U.esc(U.fmtYenSigned(Math.round(p.workerGainMo))) + U.esc(U.t('opt.pm')) + '</p>' +
         '<p class="sub">' + U.esc(U.fmtYen(Math.round(p.remainingN))) + ' / ' + U.esc(U.fmtYen(Math.round(p.remainingW))) + '</p></div>';
     });
-    h += '</div><p class="n">' + U.esc(U.tp('sens.note', { src: U.t(sen.baseSource === 'entered' ? 'r1.assume.marginal.entered' : 'r1.assume.marginal.effective') })) + '</p></div>';
+    h += '</div>';
+    var bv2 = budgetVal();
+    if (bv2.provided && bv2.value > 0) {
+      var rk = C.sensitivityRanking(o, bv2.value, avail(), opts(), 5);
+      var changed = rk.recommendationChanges;
+      h += '<p class="n" style="color:' + (changed ? 'var(--warn)' : 'var(--ink-faint)') + ';font-weight:' + (changed ? '700' : '400') + '">' + U.esc(U.t(changed ? 'sens.recChanges' : 'sens.recStable')) + '</p>';
+    }
+    h += '<p class="n">' + U.esc(U.tp('sens.note', { src: U.t(sen.baseSource === 'entered' ? 'r1.assume.marginal.entered' : 'r1.assume.marginal.effective') })) + '</p></div>';
     return h;
   }
 

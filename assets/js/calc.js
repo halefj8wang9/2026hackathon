@@ -330,6 +330,50 @@
     return { baseRate: base, baseSource: m.source, deltaPts: d, points: pts.map(at) };
   }
 
+  // ---------- does the recommended arrangement change with the rate? ----------
+  // Re-optimizes at -delta/base/+delta deduction-rate points and reports whether
+  // the winning amounts move. Keeps every constraint identical; only the rate shifts.
+  function sensitivityRanking(o, budget, avail, adv, deltaPts) {
+    var d = deltaPts == null ? 5 : Math.abs(deltaPts);
+    var m = marginalRate(o, { marginalPct: adv && adv.marginalPct });
+    var base = m.rate;
+    function topAt(rate) {
+      var r = optimize(o, budget, avail, { oncostPct: adv.oncostPct, marginalPct: { value: rate * 100, provided: true, invalid: false } });
+      var t = r.options && r.options.length ? r.options[0] : null;
+      return t ? { salary: t.salary, housing: t.housing, transport: t.transport, gain: t.gain, name: t.name } : null;
+    }
+    var low = topAt(Math.max(0, base - d / 100));
+    var mid = topAt(base);
+    var high = topAt(Math.min(1, base + d / 100));
+    function eq(a, b) { return a && b && a.salary === b.salary && a.housing === b.housing && a.transport === b.transport; }
+    return {
+      low: low, mid: mid, high: high, baseRate: base, baseSource: m.source, deltaPts: d,
+      recommendationChanges: !(eq(low, mid) && eq(mid, high))
+    };
+  }
+
+  // ---------- does the recommended arrangement change with the rate? ----------
+  // Re-optimizes at -delta/base/+delta deduction-rate points and reports whether
+  // the winning amounts move. Keeps every constraint identical; only the rate shifts.
+  function sensitivityRanking(o, budget, avail, adv, deltaPts) {
+    var d = deltaPts == null ? 5 : Math.abs(deltaPts);
+    var m = marginalRate(o, { marginalPct: adv && adv.marginalPct });
+    var base = m.rate;
+    function topAt(rate) {
+      var r = optimize(o, budget, avail, { oncostPct: adv.oncostPct, marginalPct: { value: rate * 100, provided: true, invalid: false } });
+      var t = r.options && r.options.length ? r.options[0] : null;
+      return t ? { salary: t.salary, housing: t.housing, transport: t.transport, gain: t.gain, name: t.name } : null;
+    }
+    var low = topAt(Math.max(0, base - d / 100));
+    var mid = topAt(base);
+    var high = topAt(Math.min(1, base + d / 100));
+    function eq(a, b) { return a && b && a.salary === b.salary && a.housing === b.housing && a.transport === b.transport; }
+    return {
+      low: low, mid: mid, high: high, baseRate: base, baseSource: m.source, deltaPts: d,
+      recommendationChanges: !(eq(low, mid) && eq(mid, high))
+    };
+  }
+
   // ---------- compensation efficiency ----------
   // Additional worker benefit per yen of additional employer cost.
   // Returns null when cost is zero: the ratio is undefined, not infinite.
@@ -387,7 +431,7 @@
     arrClean: arrClean, supportOutcome: supportOutcome,
     applyArrangement: applyArrangement, optimize: optimize,
     efficiency: efficiency,
-    frontier: frontier, sensitivity: sensitivity,
+    frontier: frontier, sensitivity: sensitivity, sensitivityRanking: sensitivityRanking, sensitivityRanking: sensitivityRanking,
     retention: retention, validate: validate
   };
 }));
