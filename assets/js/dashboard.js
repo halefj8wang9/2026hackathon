@@ -54,9 +54,10 @@
 
     // quick actions, incl. JSON backup/restore (data stays on this device)
     h += '<div class="quick-row"><span class="quick-lbl">' + U.esc(U.t('dash.quick')) + '</span>' +
-      '<a class="btn btn-sm" href="app.html">' + U.icon('plus') + ' ' + U.esc(U.t('dash.new')) + '</a>' +
-      '<button type="button" class="btn btn-sm" id="btnBackup">' + U.icon('download') + ' ' + U.esc(U.t('dash.export')) + '</button>' +
-      '<button type="button" class="btn btn-sm" id="btnRestore">' + U.icon('doc') + ' ' + U.esc(U.t('dash.import')) + '</button>' +
+      '<a class="qa-chip" href="app.html">' + U.icon('plus') + '<span>' + U.esc(U.t('dash.new')) + '</span></a>' +
+      '<a class="qa-chip" href="offers.html">' + U.icon('offers') + '<span>' + U.esc(U.t('nav.offers')) + '</span></a>' +
+      '<button type="button" class="qa-chip" id="btnBackup">' + U.icon('download') + '<span>' + U.esc(U.t('dash.export')) + '</span></button>' +
+      '<button type="button" class="qa-chip" id="btnRestore">' + U.icon('doc') + '<span>' + U.esc(U.t('dash.import')) + '</span></button>' +
       '<input type="file" id="restoreFile" accept=".json,application/json" style="display:none"></div>';
 
     h += '<div class="panel"><p class="panel-title">' + U.esc(U.t('dash.recent')) + '</p>';

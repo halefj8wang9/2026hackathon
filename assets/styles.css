@@ -584,3 +584,13 @@ details.adv > div { padding-bottom: 8px; }
   .page-full .grid-2 { grid-template-columns: minmax(0, 1.4fr) minmax(360px, 0.95fr); }
   .page-full .editor-side { min-width: 0; }
 }
+
+/* ---- dashboard quick actions v2 ---- */
+.quick-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 14px 0 4px; }
+.quick-lbl { font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-faint); margin-right: 4px; }
+.qa-chip { display: inline-flex; align-items: center; gap: 8px; border: 1.5px solid var(--line); background: var(--panel); border-radius: 999px; padding: 9px 17px; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink-soft); cursor: pointer; text-decoration: none; transition: border-color .13s, background .13s, color .13s, transform .1s; }
+.qa-chip .icon { width: 14px; height: 14px; }
+.qa-chip:hover { border-color: var(--blue); color: var(--blue-ink); background: var(--blue-soft); text-decoration: none; transform: translateY(-1px); }
+.qa-chip:active { transform: none; }
+.qa-chip.qa-primary { border-color: var(--blue); background: var(--blue-soft); color: var(--blue-ink); }
+@media (max-width: 560px) { .qa-chip { padding: 8px 13px; font-size: 12.5px; } }

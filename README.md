@@ -39,20 +39,32 @@ Step 3 and on the worker page.
   after listed expenses in both overtime scenarios, language switch, copy and
   A4 PDF. Views are immutable snapshots — later employer edits never change
   what was shared.
-- `dashboard.html` — employer overview: totals computed from real saved
-  offers only (no fake analytics), recently edited offers, New offer.
-- `offers.html` — offer management: search, status filter, sort; view,
-  duplicate, compare, share, archive/unarchive, delete (with confirmation).
-- `app.html` — the three-step offer editor (Understand → Improve → Share)
-  with autosave, sticky results and clickable step navigation.
-  `?id=` edits an offer, `?tpl=` edits a template, `?from=` starts an offer
-  from a template.
-- `compare.html` — compare up to three saved offers side by side on common
-  chart scales (base salary, overtime, deductions, living costs, income after
-  listed expenses with/without overtime, proposed improvements, added
-  employer cost). No automatic "winner" is declared.
-- `templates.html` — reusable offer templates: create from an offer, rename,
-  edit, instantiate, delete.
+- `pages/dashboard.html` — employer overview: real totals from saved offers
+  (no fake analytics), attention list from the rule-based health check,
+  quick actions incl. JSON backup/restore.
+- `pages/offers.html` — offer management: search, workplace and status
+  filters (draft / ready / approved / shared / archived), favorites, sort;
+  duplicate, compare-pick, share, archive, delete (with confirmation);
+  CSV import (with preview, validation, duplicate detection, formula-injection
+  defense) and CSV export of all or filtered offers; worker-request review.
+- `pages/app.html` — the full-width three-step offer editor (Understand →
+  Improve → Share) with autosave, sticky results, clickable steps, budget
+  slider, optimizer cards (efficiency, salary-only benchmark delta,
+  binding-constraint explanations, allocation bars), saved scenarios with a
+  baseline-preserved comparison, compensation frontier, sensitivity analysis,
+  offer health check with configurable advisory thresholds, Japanese
+  employment details, and share/copy/A4 export workers can open.
+  `?id=` edits an offer, `?tpl=` edits a template, `?from=` starts from one.
+- `pages/compare.html` — internal-only comparison of the active
+  organization's offers on common scales. Cross-company data never appears.
+- `pages/templates.html` — reusable offer templates.
+- `pages/insights.html` — Mirai Insights (see below).
+- `pages/ianswer.html` — anonymous respondent view for Insights.
+- `pages/share.html?id=` — mobile-first worker view of one offer: company/
+  job/location, base vs estimated overtime, full financial breakdown, income
+  after listed expenses in both overtime scenarios, language switch, copy and
+  A4 PDF. Views are immutable snapshots — later employer edits never change
+  what was shared.
 
 ## Calculation model (all in `calc.js`, deterministic)
 
@@ -102,10 +114,17 @@ says so.
 
 ## Tests
 
-- `tests/calc.test.mjs` — 1000+ assertions covering the engine, optimizer,
-  store v4 migration, sanitization, health rules (`node tests/calc.test.mjs`)
-- `tests/e2e.mjs` — 73-assertion full-browser journey via headless Chrome
-  CDP (`node tests/e2e.mjs`, needs Chrome + the :8317 server)
+- `tests/calc.test.mjs` — 1,743 assertions: engine math, strict numeric
+  parsing, gross reconciliation (allowances vs reimbursements), optimizer vs
+  brute-force reference, sensitivity ranking, negative balances, store v3-v5
+  migrations, sanitization, storage-failure handling, cross-organization
+  enforcement, snapshot immutability, duplicate-import detection, worker
+  expense deduplication, savings math, Insights aggregation rules and
+  small-group hiding (`node tests/calc.test.mjs`)
+- `tests/e2e.mjs` — 103 full-browser assertions across landing, employer
+  and worker journeys, Insights and Protect, persistence, languages, mobile
+  and shared-snapshot immutability (`node tests/e2e.mjs`, needs Chrome +
+  the :8317 server, e.g. `node serve.mjs`)
 - `tests/qa2.mjs` — full-page screenshot capture for visual QA
 
 ## Live demo
@@ -114,18 +133,27 @@ Hosted on GitHub Pages: https://halefj8wang9.github.io/2026hackathon/
 
 ## Layout
 
-    index.html                landing page (GitHub Pages entry)
-    pages/                    the app: app / dashboard / offers / compare / templates / share / worker
+    index.html                two-sided landing (GitHub Pages entry)
+    pages/                    employer app: app / dashboard / offers / compare /
+                              templates / share / insights / ianswer
+    pages/w/                  Mirai for Workers: 11 pages, own shell and namespace
     assets/styles.css         design system; responsive; @media print isolates the A4 document
-    assets/product-step1.png  product screenshot used on the landing page
+    serve.mjs                 tiny zero-dependency static server (:8317)
     assets/js/
       calc.js                 deterministic calculation core (pure functions, UMD)
-      i18n.js                 all UI + worker-summary strings, identical key sets en/ja/id
-      store.js                localStorage persistence (offers, templates, compare picks, share snapshots)
-      seed.js                 fictional demo data
-      summary.js              shared summary model for preview, worker page, copy text, A4 document
-      ui.js / shell.js        formatting, icons, toasts, dialogs; sidebar shell for employer pages
-      landing.js dashboard.js offers.js app.js compare.js templates.js share.js   page controllers
+      health.js               rule-based offer health-check engine
+      insights.js             aggregate-only pulse engine (counts, min-group hiding)
+      csv.js                  CSV export/import with formula-injection defense
+      snap.js                 versioned offer-snapshot whitelist format
+      wcalc.js / wstore.js    worker-side math and namespace persistence
+      wshell.js               worker app shell (header + tabs + lang)
+      i18n.js                 all UI strings, identical key sets en/ja/id
+      store.js / seed.js / summary.js / ui.js / shell.js
+      landing.js landing-view, dashboard.js, offers.js, app.js, compare.js,
+      templates.js, share.js, insights-page.js, insights-seed.js, ianswer.js
+      wdash.js woffers.js woffer.js wcompare.js wcosts.js wsavings.js
+      wpriorities.js wquestions.js wrequest.js wresources.js wsettings.js
+      wprotect.js wseed.js wglossary.js   worker page controllers and demo data
     tests/                    unit, e2e and visual-QA suites
 
 ## Mirai Insights and Mirai Protect

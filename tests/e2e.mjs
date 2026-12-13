@@ -66,7 +66,7 @@ try {
     nav: !!document.querySelector('.land-nav')
   }));
   ok(l0.h1 === 'Better offers. Stronger retention.', 'landing headline');
-  ok(l0.ctas.includes('pages/dashboard.html') && l0.ctas.includes('pages/dashboard.html?demo=1') && l0.ctas.includes('pages/worker.html'), 'Get Started + Try Demo + worker CTAs: ' + l0.ctas.join(', '));
+  ok(l0.ctas.includes('pages/dashboard.html') && l0.ctas.includes('pages/dashboard.html?demo=1') && l0.ctas.includes('pages/w/dashboard.html'), 'Get Started + Try Demo + worker CTAs: ' + l0.ctas.join(', '));
   ok(/35%/.test(l0.stat), 'case-supported stat shown');
   ok(l0.ba === 2, 'live before/after comparison from seed data');
   ok(l0.baNum && l0.baNum.startsWith('¥'), 'before number rendered: ' + l0.baNum);
@@ -448,7 +448,7 @@ try {
     split: [...document.querySelectorAll('.split-card')].map(a => a.getAttribute('href')),
     splitTitles: [...document.querySelectorAll('.split-card h3')].map(h2 => h2.textContent)
   }));
-  ok(ls.split.length === 2 && ls.split.includes('pages/dashboard.html') && ls.split.includes('pages/worker.html'), 'landing has both audience buttons: ' + ls.split.join(', '));
+  ok(ls.split.length === 2 && ls.split.includes('pages/dashboard.html') && ls.split.includes('pages/w/dashboard.html'), 'landing routes straight to both apps: ' + ls.split.join(', '));
 
   await nav(cdp, BASE + '/pages/w/dashboard.html');
   const wd0 = await ev(cdp, () => ({
